@@ -41,13 +41,13 @@ house_cxx_declare_install_option(PICO_SH2 AVAILABLE ${PICO_SH2_INSTALL_AVAILABLE
 
 # When this project's targets are exported, the dependency must export too.
 # Set its install mode before fetching, so it sees the selected mode.
-pico_family_propagate_install(PICO_SH2 PICO_UTIL)
+pico_family_propagate_install(PICO_SH2 EMB_UTIL)
 
-# Public headers expose pico-util types, so installed packages depend on it too.
-pico_family_dependency(pico_util
-    REPOSITORY "https://github.com/jamesfxley/pico-util.git"
-    REVISION 27194947f8f85a0867742b20e263ea5b15170eaf)
-pico_family_make_available(pico_util)
+# Public headers expose emb-util types, so installed packages depend on it too.
+pico_family_dependency(emb_util
+    REPOSITORY "https://github.com/jamesfxley/emb-util.git"
+    REVISION 196bd9863c59d186e8c004070183df3ba548b642)
+pico_family_make_available(emb_util)
 
 add_subdirectory(src)
 
@@ -83,6 +83,6 @@ if(PICO_SH2_ENABLE_INSTALL)
         PACKAGE pico_sh2 VERSION ${PROJECT_VERSION}
         NAMESPACE pico_sh2
         TARGETS ${PICO_SH2_EXPORT_TARGETS}
-        DEPENDS pico_util
+        DEPENDS emb_util
     )
 endif()

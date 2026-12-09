@@ -23,7 +23,7 @@ layers above it:
      ShtpEngine       decoders +      shtp/    framing and reassembly
      (shtp/)          length table    reports/ typed events, report lengths
           │               │
-        util/ — Result<T>; Callback and the fixed-capacity containers are pico-util's
+        util/ — Result<T>; Callback and the fixed-capacity containers are emb-util's
 ```
 
 `shtp/` and `reports/` are independent siblings. The report-length table belongs

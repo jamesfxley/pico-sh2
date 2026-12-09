@@ -34,8 +34,8 @@ target_link_libraries(app PRIVATE pico_sh2::core)
 ```
 
 Public symbols use `namespace pico_sh2` and headers under `pico_sh2/`.
-The dependency [pico-util](https://github.com/jamesfxley/pico-util) supplies
-`Result`, `Callback`, byte accessors and the outbound ring. Its `pico_util::`
+The dependency [emb-util](https://github.com/jamesfxley/emb-util) supplies
+`Result`, `Callback`, byte accessors and the outbound ring. Its `emb_util::`
 types appear in this library's signatures.
 
 ## Layout

@@ -2,11 +2,11 @@
 #pragma once
 
 /// \file result.hpp
-/// Library error vocabulary carried by pico_util::Result.
+/// Library error vocabulary carried by emb_util::Result.
 
 #include <cstdint>
 
-#include "pico_util/result/result.hpp"
+#include "emb_util/result/result.hpp"
 
 namespace pico_sh2 {
 
@@ -39,6 +39,6 @@ enum class Sh2Error : std::uint8_t {
 /// No exceptions or heap; trivially copyable when T is. [[nodiscard]] makes an
 /// ignored result a diagnostic, failing builds with -Werror.
 template <typename T>
-using Result = pico_util::Result<T, Sh2Error>;
+using Result = emb_util::Result<T, Sh2Error>;
 
 }  // namespace pico_sh2

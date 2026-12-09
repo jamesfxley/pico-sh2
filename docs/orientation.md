@@ -23,7 +23,7 @@ python3 dev.py gate <name>           # one gate, e.g. deviations (--ratchet), co
 ```
 
 `python3 dev.py check --list` lists applicable gates and groups. `pico.toml`
-owns footprint budgets; `CMakeLists.txt` pins pico-util.
+owns footprint budgets; `CMakeLists.txt` pins emb-util.
 
 - `HOUSE_MATRIX_PROFILE=large` selects the larger profile across build trees,
   as in CI. `-DPICO_SH2_PROFILE=large` selects it for a CMake build.
@@ -47,7 +47,7 @@ owns footprint budgets; `CMakeLists.txt` pins pico-util.
 ## Layout
 
 - `src/util/`: `Sh2Error` and `Result<T>`, an alias for
-  `pico_util::Result<T, Sh2Error>`. pico-util supplies the containers,
+  `emb_util::Result<T, Sh2Error>`. emb-util supplies the containers,
   `Callback`, byte accessors and ring.
 - `src/shtp/`: headers, channels, advertisement and framing.
 - `src/reports/`: sensor IDs, events, decoders and Q-point handling.

@@ -12,13 +12,13 @@
 #include <string_view>
 #include <vector>
 
+#include "emb_util/bytes/byte_order.hpp"
 #include "pico_sh2/sh2/command.hpp"
 #include "pico_sh2/sh2/feature.hpp"
 #include "pico_sh2/sh2/flush.hpp"
 #include "pico_sh2/sh2/frs.hpp"
 #include "pico_sh2/shtp/advertisement.hpp"
 #include "pico_sh2/shtp/channels.hpp"
-#include "pico_util/bytes/byte_order.hpp"
 
 namespace pico_sh2::testing {
 
@@ -184,7 +184,7 @@ inline std::vector<std::uint8_t> feature_response(
     std::vector<std::uint8_t> frame(FEATURE_REPORT_SIZE, 0);
     frame[0] = GET_FEATURE_RESPONSE;
     frame[1] = sensor;
-    pico_util::write_le<std::uint32_t>(frame, report_interval_us, 5);
+    emb_util::write_le<std::uint32_t>(frame, report_interval_us, 5);
     return frame;
 }
 
@@ -197,12 +197,12 @@ inline std::vector<std::uint8_t> frs_read_response(
     frame[FRS_READ_RESP_LENGTH_STATUS] = static_cast<std::uint8_t>(
         (static_cast<unsigned>(data_words) << FRS_READ_DATA_LEN_SHIFT) |
         (static_cast<unsigned>(status) & FRS_READ_STATUS_MASK));
-    pico_util::write_le<std::uint16_t>(frame, first_word,
-                                       FRS_READ_RESP_WORD_OFFSET);
-    pico_util::write_le<std::uint32_t>(frame, word0, FRS_READ_RESP_DATA);
-    pico_util::write_le<std::uint32_t>(
+    emb_util::write_le<std::uint16_t>(frame, first_word,
+                                      FRS_READ_RESP_WORD_OFFSET);
+    emb_util::write_le<std::uint32_t>(frame, word0, FRS_READ_RESP_DATA);
+    emb_util::write_le<std::uint32_t>(
         frame, word1, FRS_READ_RESP_DATA + sizeof(std::uint32_t));
-    pico_util::write_le<std::uint16_t>(frame, frs_type, FRS_READ_RESP_TYPE);
+    emb_util::write_le<std::uint16_t>(frame, frs_type, FRS_READ_RESP_TYPE);
     return frame;
 }
 

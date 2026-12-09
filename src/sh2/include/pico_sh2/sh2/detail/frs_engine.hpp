@@ -14,13 +14,13 @@
 #include <optional>
 #include <span>
 
+#include "emb_util/bytes/byte_order.hpp"
 #include "pico_sh2/sh2/detail/deadline.hpp"
 #include "pico_sh2/sh2/detail/tx_path.hpp"
 #include "pico_sh2/sh2/frs.hpp"
 #include "pico_sh2/sh2/profile.hpp"
 #include "pico_sh2/shtp/channels.hpp"
 #include "pico_sh2/util/result.hpp"
-#include "pico_util/bytes/byte_order.hpp"
 
 namespace pico_sh2::detail {
 
@@ -128,7 +128,7 @@ class FrsEngine {
             outcome = Outcome::MALFORMED;
             return {};
         }
-        if (pico_util::read_le<std::uint16_t>(payload, FRS_READ_RESP_TYPE) !=
+        if (emb_util::read_le<std::uint16_t>(payload, FRS_READ_RESP_TYPE) !=
             type_) {
             outcome = Outcome::STRAY;
             return {};
@@ -139,7 +139,7 @@ class FrsEngine {
         const std::size_t data_words =
             (static_cast<unsigned>(length_status) >> FRS_READ_DATA_LEN_SHIFT) &
             FRS_READ_STATUS_MASK;
-        const auto word_offset = pico_util::read_le<std::uint16_t>(
+        const auto word_offset = emb_util::read_le<std::uint16_t>(
             payload, FRS_READ_RESP_WORD_OFFSET);
 
         if (status == frs_read_status::UNRECOGNIZED_TYPE) {
@@ -175,7 +175,7 @@ class FrsEngine {
                 }
                 return finish_and_hold(Sh2Error::TABLE_FULL, now_us);
             }
-            buffer_[index] = pico_util::read_le<std::uint32_t>(
+            buffer_[index] = emb_util::read_le<std::uint32_t>(
                 payload, FRS_READ_RESP_DATA + (sizeof(std::uint32_t) * word));
             covered_[index / COVER_BITS] |= 1U << (index % COVER_BITS);
             word_count_ = std::max(word_count_, index + 1);
@@ -284,7 +284,7 @@ class FrsEngine {
         if (payload.size() < FRS_READ_RESPONSE_SIZE) {
             return Outcome::MALFORMED;
         }
-        if (pico_util::read_le<std::uint16_t>(payload, FRS_READ_RESP_TYPE) ==
+        if (emb_util::read_le<std::uint16_t>(payload, FRS_READ_RESP_TYPE) ==
                 held_type_ &&
             (payload[FRS_READ_RESP_LENGTH_STATUS] & FRS_READ_STATUS_MASK) !=
                 frs_read_status::NO_ERROR) {
