@@ -10,7 +10,7 @@
 #include <cstdint>
 #include <span>
 
-#include "pico_util/bytes/byte_order.hpp"
+#include "emb_util/bytes/byte_order.hpp"
 
 namespace pico_sh2 {
 
@@ -128,7 +128,7 @@ constexpr std::size_t serialize_frs_read_request(
         out[i] = 0;
     }
     out[0] = FRS_READ_REQUEST_REPORT;
-    pico_util::write_le<std::uint16_t>(out, type, 4);
+    emb_util::write_le<std::uint16_t>(out, type, 4);
     return FRS_READ_REQUEST_SIZE;
 }
 
@@ -138,8 +138,8 @@ constexpr std::size_t serialize_frs_write_request(
     std::span<std::uint8_t, FRS_WRITE_REQUEST_SIZE> out) {
     out[0] = FRS_WRITE_REQUEST_REPORT;
     out[1] = 0;
-    pico_util::write_le<std::uint16_t>(out, request.length_words, 2);
-    pico_util::write_le<std::uint16_t>(out, request.type, 4);
+    emb_util::write_le<std::uint16_t>(out, request.length_words, 2);
+    emb_util::write_le<std::uint16_t>(out, request.type, 4);
     return FRS_WRITE_REQUEST_SIZE;
 }
 
@@ -151,9 +151,9 @@ constexpr std::size_t serialize_frs_write_data(
     std::span<std::uint8_t, FRS_WRITE_DATA_SIZE> out) {
     out[0] = FRS_WRITE_DATA_REPORT;
     out[1] = 0;
-    pico_util::write_le<std::uint16_t>(out, offset_words, 2);
-    pico_util::write_le<std::uint32_t>(out, words[0], 4);
-    pico_util::write_le<std::uint32_t>(out, words[1], 8);
+    emb_util::write_le<std::uint16_t>(out, offset_words, 2);
+    emb_util::write_le<std::uint32_t>(out, words[0], 4);
+    emb_util::write_le<std::uint32_t>(out, words[1], 8);
     return FRS_WRITE_DATA_SIZE;
 }
 

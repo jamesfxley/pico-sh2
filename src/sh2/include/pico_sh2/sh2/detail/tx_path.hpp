@@ -13,12 +13,12 @@
 #include <optional>
 #include <span>
 
+#include "emb_util/containers/ring_buffer.hpp"
 #include "pico_sh2/sh2/hal_transport.hpp"
 #include "pico_sh2/sh2/profile.hpp"
 #include "pico_sh2/shtp/channels.hpp"
 #include "pico_sh2/shtp/engine.hpp"
 #include "pico_sh2/util/result.hpp"
-#include "pico_util/containers/ring_buffer.hpp"
 
 namespace pico_sh2::detail {
 
@@ -131,8 +131,8 @@ class TxPath {
    private:
     const shtp::ChannelMap* channels_ = nullptr;
     // Requests and service() share one context; this ring is not synchronised.
-    pico_util::RingBuffer<TxCargo, ActiveProfile::TX_QUEUE_DEPTH,
-                          pico_util::SingleContextCounter>
+    emb_util::RingBuffer<TxCargo, ActiveProfile::TX_QUEUE_DEPTH,
+                         emb_util::SingleContextCounter>
         queue_;
     std::array<std::uint8_t, ActiveProfile::MAX_TX_CARGO + shtp::HEADER_SIZE>
         scratch_{};

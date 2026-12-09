@@ -9,8 +9,8 @@
 #include <cstdint>
 #include <span>
 
+#include "emb_util/bytes/byte_order.hpp"
 #include "pico_sh2/reports/sensor_id.hpp"
-#include "pico_util/bytes/byte_order.hpp"
 
 namespace pico_sh2 {
 
@@ -60,10 +60,10 @@ constexpr std::size_t serialize_set_feature(
     out[0] = SET_FEATURE_COMMAND;
     out[1] = static_cast<std::uint8_t>(config.sensor);
     out[2] = config.flags;
-    pico_util::write_le<std::uint16_t>(out, config.change_sensitivity, 3);
-    pico_util::write_le<std::uint32_t>(out, config.report_interval_us, 5);
-    pico_util::write_le<std::uint32_t>(out, config.batch_interval_us, 9);
-    pico_util::write_le<std::uint32_t>(out, config.sensor_specific, 13);
+    emb_util::write_le<std::uint16_t>(out, config.change_sensitivity, 3);
+    emb_util::write_le<std::uint32_t>(out, config.report_interval_us, 5);
+    emb_util::write_le<std::uint32_t>(out, config.batch_interval_us, 9);
+    emb_util::write_le<std::uint32_t>(out, config.sensor_specific, 13);
     return FEATURE_REPORT_SIZE;
 }
 
@@ -73,10 +73,10 @@ constexpr FeatureConfig parse_feature_response(
     FeatureConfig config;
     config.sensor = static_cast<reports::SensorId>(report[1]);
     config.flags = report[2];
-    config.change_sensitivity = pico_util::read_le<std::uint16_t>(report, 3);
-    config.report_interval_us = pico_util::read_le<std::uint32_t>(report, 5);
-    config.batch_interval_us = pico_util::read_le<std::uint32_t>(report, 9);
-    config.sensor_specific = pico_util::read_le<std::uint32_t>(report, 13);
+    config.change_sensitivity = emb_util::read_le<std::uint16_t>(report, 3);
+    config.report_interval_us = emb_util::read_le<std::uint32_t>(report, 5);
+    config.batch_interval_us = emb_util::read_le<std::uint32_t>(report, 9);
+    config.sensor_specific = emb_util::read_le<std::uint32_t>(report, 13);
     return config;
 }
 

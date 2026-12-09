@@ -9,16 +9,16 @@
 #include <cstdint>
 #include <span>
 
+#include "emb_util/result/callback.hpp"
 #include "pico_sh2/reports/q_override.hpp"
 #include "pico_sh2/reports/report_length_table.hpp"
 #include "pico_sh2/reports/sensor_event.hpp"
 #include "pico_sh2/util/result.hpp"
-#include "pico_util/result/callback.hpp"
 
 namespace pico_sh2::reports {
 
 /// Sink invoked once per successfully decoded event during a cargo walk.
-using EventSink = pico_util::Callback<void(const SensorEvent&)>;
+using EventSink = emb_util::Callback<void(const SensorEvent&)>;
 
 /// Accumulated walk counts; unknown lengths and overruns end a cargo's walk.
 struct WalkStats {

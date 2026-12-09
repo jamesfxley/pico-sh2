@@ -8,7 +8,7 @@
 // The umbrella re-exports the public surface.
 // IWYU pragma: begin_exports
 
-/// Library errors and pico_util::Result; the headers using other pico-util
+/// Library errors and emb_util::Result; the headers using other emb-util
 /// types include them.
 #include "pico_sh2/util/result.hpp"
 

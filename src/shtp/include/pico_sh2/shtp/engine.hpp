@@ -12,10 +12,10 @@
 #include <limits>
 #include <span>
 
+#include "emb_util/result/callback.hpp"
 #include "pico_sh2/shtp/channels.hpp"
 #include "pico_sh2/shtp/header.hpp"
 #include "pico_sh2/util/result.hpp"
-#include "pico_util/result/callback.hpp"
 
 namespace pico_sh2::shtp {
 
@@ -37,7 +37,7 @@ class ShtpEngine {
     };
 
     /// Receives each completed cargo, from inside ingest().
-    using CargoSink = pico_util::Callback<void(const Cargo&)>;
+    using CargoSink = emb_util::Callback<void(const Cargo&)>;
 
     /// 32-bit counters, wrapping at 2^32 and cleared only at construction
     /// (OR-1).

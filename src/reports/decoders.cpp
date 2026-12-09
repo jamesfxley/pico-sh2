@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <span>
 
+#include "emb_util/bytes/byte_order.hpp"
 #include "pico_sh2/reports/q_override.hpp"
 #include "pico_sh2/reports/q_point.hpp"
 #include "pico_sh2/reports/report_layout.hpp"
@@ -17,7 +18,6 @@
 #include "pico_sh2/reports/sensor_id.hpp"
 #include "pico_sh2/reports/timestamp.hpp"
 #include "pico_sh2/util/result.hpp"
-#include "pico_util/bytes/byte_order.hpp"
 
 namespace pico_sh2::reports {
 
@@ -35,14 +35,13 @@ constexpr std::size_t TIMESTAMP_RECORD_SIZE = 5;
 // has checked is TIMESTAMP_RECORD_SIZE long.
 constexpr std::int32_t timestamp_delta(std::span<const std::uint8_t> report) {
     return static_cast<std::int32_t>(
-        pico_util::read_le<std::uint32_t>(report, 1));
+        emb_util::read_le<std::uint32_t>(report, 1));
 }
 
 // A signed 16-bit fixed-point field at `offset`, scaled by its Q point.
 constexpr float field(std::span<const std::uint8_t> report, std::size_t offset,
                       unsigned q_point) {
-    return q_to_float(pico_util::read_le<std::int16_t>(report, offset),
-                      q_point);
+    return q_to_float(emb_util::read_le<std::int16_t>(report, offset), q_point);
 }
 
 // Payload begins after the 4-byte common prefix.
@@ -111,15 +110,15 @@ void decode_tap(std::span<const std::uint8_t> report, ReportQ /*q*/,
 void decode_step_count(std::span<const std::uint8_t> report, ReportQ /*q*/,
                        SensorEvent& event) {
     event.payload = StepCountSample{
-        .latency_us = pico_util::read_le<std::uint32_t>(report, PAYLOAD),
-        .steps = pico_util::read_le<std::uint16_t>(report, PAYLOAD + 4)};
+        .latency_us = emb_util::read_le<std::uint32_t>(report, PAYLOAD),
+        .steps = emb_util::read_le<std::uint16_t>(report, PAYLOAD + 4)};
 }
 
 // Step detector: detect latency (u32, bytes 4-7).
 void decode_step_detect(std::span<const std::uint8_t> report, ReportQ /*q*/,
                         SensorEvent& event) {
     event.payload =
-        StepDetectSample{pico_util::read_le<std::uint32_t>(report, PAYLOAD)};
+        StepDetectSample{emb_util::read_le<std::uint32_t>(report, PAYLOAD)};
 }
 
 // Stability classifier: the classification enum value (byte 4).
@@ -134,10 +133,10 @@ void decode_stability(std::span<const std::uint8_t> report, ReportQ /*q*/,
 void decode_raw(std::span<const std::uint8_t> report, ReportQ /*q*/,
                 SensorEvent& event) {
     event.payload = RawSample{
-        .x = pico_util::read_le<std::int16_t>(report, PAYLOAD),
-        .y = pico_util::read_le<std::int16_t>(report, PAYLOAD + 2),
-        .z = pico_util::read_le<std::int16_t>(report, PAYLOAD + 4),
-        .timestamp = pico_util::read_le<std::uint32_t>(report, PAYLOAD + 8)};
+        .x = emb_util::read_le<std::int16_t>(report, PAYLOAD),
+        .y = emb_util::read_le<std::int16_t>(report, PAYLOAD + 2),
+        .z = emb_util::read_le<std::int16_t>(report, PAYLOAD + 4),
+        .timestamp = emb_util::read_le<std::uint32_t>(report, PAYLOAD + 8)};
 }
 
 using DecodeFn = void (*)(std::span<const std::uint8_t>, ReportQ, SensorEvent&);

@@ -8,9 +8,9 @@
 #include <optional>
 #include <string_view>
 
+#include "emb_util/bytes/as_bytes.hpp"
 #include "pico_sh2/shtp/advertisement.hpp"
 #include "pico_sh2/shtp/channels.hpp"
-#include "pico_util/bytes/as_bytes.hpp"
 
 namespace {
 
@@ -21,7 +21,7 @@ AdvertisedChannel channel(std::uint32_t guid, std::string_view name) {
     AdvertisedChannel advertised;
     advertised.guid = guid;
     advertised.number = 3;
-    advertised.name = pico_util::as_bytes(name);
+    advertised.name = emb_util::as_bytes(name);
     return advertised;
 }
 

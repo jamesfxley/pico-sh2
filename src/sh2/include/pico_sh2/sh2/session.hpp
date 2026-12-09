@@ -15,6 +15,7 @@
 #include <optional>
 #include <span>
 
+#include "emb_util/result/callback.hpp"
 #include "pico_sh2/reports/decoders.hpp"
 #include "pico_sh2/reports/metadata_q.hpp"
 #include "pico_sh2/reports/q_override.hpp"
@@ -36,7 +37,6 @@
 #include "pico_sh2/shtp/channels.hpp"
 #include "pico_sh2/shtp/engine.hpp"
 #include "pico_sh2/util/result.hpp"
-#include "pico_util/result/callback.hpp"
 
 namespace pico_sh2 {
 
@@ -125,21 +125,21 @@ struct SessionBinding {
 class Session {
    public:
     /// Unexpected-reset notification, after the handshake has restarted.
-    using ResetSink = pico_util::Callback<void()>;
+    using ResetSink = emb_util::Callback<void()>;
     /// A Get Feature response carrying the hub's granted configuration.
-    using FeatureSink = pico_util::Callback<void(const FeatureConfig&)>;
+    using FeatureSink = emb_util::Callback<void(const FeatureConfig&)>;
     /// A command response (solicited or unsolicited).
-    using CommandSink = pico_util::Callback<void(const CommandResponse&)>;
+    using CommandSink = emb_util::Callback<void(const CommandResponse&)>;
     /// Completion with error, record type, borrowed words and optional hub
     /// status. Words stay valid throughout the call; re-entrant reads wait and
     /// writes return BUSY while words are borrowed.
-    using FrsSink = pico_util::Callback<void(Sh2Error, std::uint16_t,
-                                             std::span<const std::uint32_t>,
-                                             std::optional<std::uint8_t>)>;
+    using FrsSink = emb_util::Callback<void(Sh2Error, std::uint16_t,
+                                            std::span<const std::uint32_t>,
+                                            std::optional<std::uint8_t>)>;
     /// Flush completion for a sensor (1000-3625 §6.5.7).
-    using FlushSink = pico_util::Callback<void(reports::SensorId)>;
+    using FlushSink = emb_util::Callback<void(reports::SensorId)>;
     /// Optional allocation-free diagnostics callback; unset means no-op (OR-2).
-    using DiagSink = pico_util::Callback<void(DiagEvent)>;
+    using DiagSink = emb_util::Callback<void(DiagEvent)>;
 
     /// Takes the consumer's timing. `channels` seeds the role-to-channel map
     /// for resets that must work before advertisement (SR-7); advertisement

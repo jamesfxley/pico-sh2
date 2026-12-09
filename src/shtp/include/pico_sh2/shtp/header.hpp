@@ -10,9 +10,9 @@
 #include <cstdint>
 #include <span>
 
+#include "emb_util/bytes/byte_order.hpp"
 #include "pico_sh2/shtp/channels.hpp"
 #include "pico_sh2/util/result.hpp"
-#include "pico_util/bytes/byte_order.hpp"
 
 namespace pico_sh2::shtp {
 
@@ -46,7 +46,7 @@ constexpr Result<ShtpHeader> parse_header(
     if (transfer.size() < HEADER_SIZE) {
         return Sh2Error::BAD_HEADER;
     }
-    const auto raw = pico_util::read_le<std::uint16_t>(transfer);
+    const auto raw = emb_util::read_le<std::uint16_t>(transfer);
     if (raw == RESERVED_LENGTH) {
         return Sh2Error::BAD_HEADER;
     }
@@ -87,7 +87,7 @@ constexpr Result<void> serialize_header(std::span<std::uint8_t> out,
         return Sh2Error::CARGO_TOO_LARGE;
     }
     const std::size_t transfer_length = cargo_length + HEADER_SIZE;
-    pico_util::write_le<std::uint16_t>(
+    emb_util::write_le<std::uint16_t>(
         out, static_cast<std::uint16_t>(transfer_length));
     out[2] = channel;
     out[3] = sequence.value;

@@ -13,8 +13,8 @@
 #include <span>
 #include <string_view>
 
+#include "emb_util/result/callback.hpp"
 #include "pico_sh2/util/result.hpp"
-#include "pico_util/result/callback.hpp"
 
 namespace pico_sh2::shtp {
 
@@ -40,7 +40,7 @@ inline constexpr std::uint8_t WAKE_CHANNEL_TAG = 0x07;
 inline constexpr std::uint8_t CHANNEL_NAME_TAG = 0x09;
 
 /// Receives each advertised (report ID, on-wire length) pair in wire order.
-using ReportLengthSink = pico_util::Callback<void(std::uint8_t, std::uint8_t)>;
+using ReportLengthSink = emb_util::Callback<void(std::uint8_t, std::uint8_t)>;
 
 /// Advertised channel and borrowed name bytes; name_is() compares without a
 /// cast.
@@ -68,7 +68,7 @@ constexpr bool name_is(std::span<const std::uint8_t> name,
 }
 
 /// Receives each advertised channel in wire order.
-using ChannelSink = pico_util::Callback<void(const AdvertisedChannel&)>;
+using ChannelSink = emb_util::Callback<void(const AdvertisedChannel&)>;
 
 /// Parse a Response-0 body, emitting sensorhub lengths and channels (1000-3535
 /// §5.1). Either sink may be unset; return the pair count or PROTOCOL for
