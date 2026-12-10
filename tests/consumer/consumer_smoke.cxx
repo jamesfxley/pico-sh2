@@ -10,7 +10,7 @@
 // Construction below checks both the installed testing header and its archive.
 #include "pico_sh2/testing/fake_hub.hpp"
 
-static_assert(pico_sh2::VERSION_MAJOR == 0 && pico_sh2::VERSION_MINOR == 1);
+static_assert(pico_sh2::VERSION_MAJOR == 0 && pico_sh2::VERSION_MINOR == 2);
 
 // PICO_SH2_ACTIVE_PROFILE must propagate through installed compile definitions.
 // EXPECT_DEFAULT, EXPECT_LARGE and EXPECT_CUSTOM select assertions.

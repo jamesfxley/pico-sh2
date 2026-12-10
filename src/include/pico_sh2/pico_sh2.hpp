@@ -48,7 +48,7 @@ namespace pico_sh2 {
 /// Major version, bound to project(pico_sh2 VERSION ...).
 inline constexpr int VERSION_MAJOR = 0;
 /// Minor version, bound to project(pico_sh2 VERSION ...).
-inline constexpr int VERSION_MINOR = 1;
+inline constexpr int VERSION_MINOR = 2;
 /// Patch version, bound to project(pico_sh2 VERSION ...).
 inline constexpr int VERSION_PATCH = 0;
 
