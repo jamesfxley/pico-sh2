@@ -22,7 +22,7 @@ build helpers assume the Pico workflow.
 include(FetchContent)
 FetchContent_Declare(pico_sh2
     GIT_REPOSITORY https://github.com/jamesfxley/pico-sh2.git
-    GIT_TAG v0.1.0)  # pin the release you build against
+    GIT_TAG v0.2.0)  # pin the release you build against
 FetchContent_MakeAvailable(pico_sh2)
 
 target_link_libraries(app PRIVATE pico_sh2::core)

@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.26)
 include(cmake/pico_family_bootstrap.cmake)
 pico_family_bootstrap(PICO_SH2)
 
-project(pico_sh2 VERSION 0.1.0 LANGUAGES C CXX ASM)
+project(pico_sh2 VERSION 0.2.0 LANGUAGES C CXX ASM)
 
 # The firmware mode omits host-only testing; the library has no SDK or OS dependency.
 house_cxx_common_settings(${PICO_SH2_BUILD_FIRMWARE})
