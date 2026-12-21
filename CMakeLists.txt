@@ -1,21 +1,18 @@
 cmake_minimum_required(VERSION 3.26)
 
-include(cmake/pico_family_bootstrap.cmake)
-pico_family_bootstrap(PICO_SH2)
+include(cmake/house_bootstrap.cmake)
 
-project(pico_sh2 VERSION 0.2.0 LANGUAGES C CXX ASM)
+project(pico_sh2 VERSION 0.2.0 LANGUAGES CXX)
 
-# The firmware mode omits host-only testing; the library has no SDK or OS dependency.
-house_cxx_common_settings(${PICO_SH2_BUILD_FIRMWARE})
-pico_family_init_sdk(${PICO_SH2_BUILD_FIRMWARE})
+# A cross build is freestanding and omits the host-only test double; the
+# library has no SDK or OS dependency. The helpers read CMAKE_CROSSCOMPILING.
+house_cxx_common_settings(${CMAKE_CROSSCOMPILING})
 
-# Host sources get target-wide -Werror; firmware device images include SDK
-# sources, so firmware applies -Werror per owned source.
-house_cxx_add_strict_target(pico_sh2_strict LANGUAGES CXX
-    VENDOR_SOURCES ${PICO_SH2_BUILD_FIRMWARE})
+# Every compiled source is owned, so -Werror applies to all of them.
+house_cxx_add_strict_target(pico_sh2_strict)
 
 # The named profile is validated here; src/sh2/CMakeLists.txt propagates its type.
-pico_family_declare_profile(PICO_SH2 NAME PROFILE
+house_cxx_declare_enum_option(PICO_SH2 NAME PROFILE
     DEFAULT default VALUES default large
     DOC "pico-sh2 sizing profile")
 
@@ -30,24 +27,30 @@ house_cxx_declare_tests_option(PICO_SH2)
 # fuzz targets.
 house_cxx_declare_fuzzers_option(PICO_SH2)
 
-# Cross-compiled probe measured by the footprint gate (AR-4).
-pico_family_declare_probe_option(PICO_SH2)
-
-set(PICO_SH2_INSTALL_AVAILABLE ON)
-if(PICO_SH2_BUILD_FIRMWARE)
-    set(PICO_SH2_INSTALL_AVAILABLE OFF)
+# The cross-compiled probe is measured by the footprint gate and its objects
+# are read by the heap gate (AR-1, AR-4). Nothing runs it. It is independent of
+# GoogleTest and PICO_SH2_ENABLE_TESTS, which is off in cross builds. It defaults
+# on only for a top-level cross build.
+set(PICO_SH2_ENABLE_FIRMWARE_PROBE_DEFAULT OFF)
+if(PROJECT_IS_TOP_LEVEL AND CMAKE_CROSSCOMPILING)
+    set(PICO_SH2_ENABLE_FIRMWARE_PROBE_DEFAULT ON)
 endif()
-house_cxx_declare_install_option(PICO_SH2 AVAILABLE ${PICO_SH2_INSTALL_AVAILABLE})
+option(PICO_SH2_ENABLE_FIRMWARE_PROBE "Build the cross-compiled probe image"
+    ${PICO_SH2_ENABLE_FIRMWARE_PROBE_DEFAULT})
+
+# Installation defaults on only when this is the top-level project. A parent
+# owns subproject exports and can enable this option before adding the project.
+house_cxx_declare_install_option(PICO_SH2)
 
 # When this project's targets are exported, the dependency must export too.
 # Set its install mode before fetching, so it sees the selected mode.
-pico_family_propagate_install(PICO_SH2 EMB_UTIL)
+house_cxx_propagate_install(PICO_SH2 EMB_UTIL)
 
 # Public headers expose emb-util types, so installed packages depend on it too.
-pico_family_dependency(emb_util
+house_cxx_dependency(emb_util
     REPOSITORY "https://github.com/jamesfxley/emb-util.git"
     REVISION 196bd9863c59d186e8c004070183df3ba548b642)
-pico_family_make_available(emb_util)
+house_cxx_make_available(emb_util)
 
 add_subdirectory(src)
 
@@ -60,10 +63,6 @@ if(PICO_SH2_ENABLE_FIRMWARE_PROBE)
     add_subdirectory(tests/firmware)
 endif()
 
-if(PROJECT_IS_TOP_LEVEL AND PICO_SH2_BUILD_FIRMWARE)
-    add_subdirectory(tests/device)
-endif()
-
 if(PICO_SH2_ENABLE_INSTALL)
     set(PICO_SH2_EXPORT_TARGETS
         pico_sh2_strict
@@ -74,8 +73,8 @@ if(PICO_SH2_ENABLE_INSTALL)
         pico_sh2_sh2
     )
 
-    # Firmware creates no fake-hub target to export.
-    if(NOT PICO_SH2_BUILD_FIRMWARE)
+    # A cross build creates no fake-hub target to export.
+    if(NOT CMAKE_CROSSCOMPILING)
         list(APPEND PICO_SH2_EXPORT_TARGETS pico_sh2_testing)
     endif()
 

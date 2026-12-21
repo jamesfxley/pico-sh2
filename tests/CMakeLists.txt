@@ -6,10 +6,10 @@ add_subdirectory(shtp)
 add_subdirectory(reports)
 add_subdirectory(sh2)
 
-# The host-side hub emulator is not built for firmware images, so neither are
+# The host-side hub emulator is not built for a cross build, so neither are
 # its tests. Mirrors the guard on src/testing/.
-if(NOT PICO_SH2_BUILD_FIRMWARE)
+if(NOT CMAKE_CROSSCOMPILING)
     add_subdirectory(testing)
-    # Document examples need no SDK and compile in the host tree.
+    # Document examples run on the host, so they compile in the host tree.
     add_subdirectory(docs)
 endif()

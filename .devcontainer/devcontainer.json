@@ -33,13 +33,13 @@
       ]
     }
   },
-  "name": "pico family",
+  "name": "pico-sh2",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "context": ".."
+  },
   "runArgs": [
     "--security-opt",
-    "seccomp=${localWorkspaceFolder}/infra/.devcontainer/seccomp.json"
-  ],
-  "build": {
-    "dockerfile": "../infra/.devcontainer/Dockerfile",
-    "context": "../infra"
-  }
+    "seccomp=${localWorkspaceFolder}/.devcontainer/seccomp.json"
+  ]
 }

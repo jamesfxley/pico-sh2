@@ -16,7 +16,7 @@
 The specification owns commitments and maps them to acceptance evidence.
 Architecture describes the implementation. A behaviour described only in the
 README or orientation guide is not a commitment. Deferred work follows
-[EN-03.7](../infra/house/standard/engineering/03-documentation.md);
+[EN-03.7](../infra/standard/engineering/03-documentation.md);
 the issue tracker holds defects.
 
 ## The protocol manuals
@@ -53,10 +53,10 @@ entities produce warnings and fail the gate.
 
 Requirement citations and stability follow
 [the traceability
-rules](../infra/house/standard/engineering/02-spec-and-traceability.md).
+rules](../infra/standard/engineering/02-spec-and-traceability.md).
 The specification's requirements may state normative gates; measurements belong
 in run records under
 [the documentation
-rules](../infra/house/standard/engineering/03-documentation.md).
+rules](../infra/standard/engineering/03-documentation.md).
 A behaviour change updates its requirement, test and affected documents
 together.

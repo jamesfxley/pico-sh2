@@ -1,6 +1,6 @@
 # Doxygen applies assignments in order; local fields override the shared settings.
 
-@INCLUDE_PATH = infra/house/config
+@INCLUDE_PATH = infra/config
 @INCLUDE      = Doxyfile.base
 
 PROJECT_NAME  = pico-sh2

@@ -1,0 +1,14 @@
+# Static footprint budgets, in KiB, for the cross-compiled probe in each cross
+# tree (AR-4). repo_tools/gate_footprint.py reads this file.
+
+[[footprint]]
+name = "cross probe, Cortex-M33"
+elf = "build-cross-m33/tests/firmware/pico_sh2_cross_probe.elf"
+ram_kib = 8
+flash_kib = 48
+
+[[footprint]]
+name = "cross probe, Cortex-M0+"
+elf = "build-cross-m0plus/tests/firmware/pico_sh2_cross_probe.elf"
+ram_kib = 8
+flash_kib = 48

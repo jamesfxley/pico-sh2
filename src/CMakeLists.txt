@@ -5,8 +5,8 @@ add_subdirectory(shtp)
 add_subdirectory(reports)
 add_subdirectory(sh2)
 
-# Build the hub emulator only for hosts; firmware already has a transport.
-if(NOT PICO_SH2_BUILD_FIRMWARE)
+# Build the hub emulator only for hosts; a cross build is freestanding.
+if(NOT CMAKE_CROSSCOMPILING)
     add_subdirectory(testing)
 endif()
 
