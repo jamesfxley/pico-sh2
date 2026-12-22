@@ -1,4 +1,4 @@
-set(PICO_SH2_PUBLIC_INCLUDE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/include)
+set(SH2_PUBLIC_INCLUDE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/include)
 
 add_subdirectory(util)
 add_subdirectory(shtp)
@@ -10,26 +10,26 @@ if(NOT CMAKE_CROSSCOMPILING)
     add_subdirectory(testing)
 endif()
 
-add_library(pico_sh2_core INTERFACE)
-add_library(pico_sh2::core ALIAS pico_sh2_core)
+add_library(sh2_core INTERFACE)
+add_library(sh2::core ALIAS sh2_core)
 
-target_sources(pico_sh2_core INTERFACE
+target_sources(sh2_core INTERFACE
     FILE_SET HEADERS
-    BASE_DIRS ${PICO_SH2_PUBLIC_INCLUDE_DIR}
+    BASE_DIRS ${SH2_PUBLIC_INCLUDE_DIR}
     FILES
-        ${PICO_SH2_PUBLIC_INCLUDE_DIR}/pico_sh2/pico_sh2.hpp
+        ${SH2_PUBLIC_INCLUDE_DIR}/sh2/sh2.hpp
 )
 
-target_include_directories(pico_sh2_core INTERFACE
-    $<BUILD_INTERFACE:${PICO_SH2_PUBLIC_INCLUDE_DIR}>
+target_include_directories(sh2_core INTERFACE
+    $<BUILD_INTERFACE:${SH2_PUBLIC_INCLUDE_DIR}>
     $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
 )
 
-target_compile_features(pico_sh2_core INTERFACE cxx_std_20)
+target_compile_features(sh2_core INTERFACE cxx_std_20)
 
-target_link_libraries(pico_sh2_core INTERFACE
-    pico_sh2::util
-    pico_sh2::shtp
-    pico_sh2::reports
-    pico_sh2::sh2
+target_link_libraries(sh2_core INTERFACE
+    sh2::util
+    sh2::shtp
+    sh2::reports
+    sh2::sh2
 )

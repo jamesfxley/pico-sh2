@@ -2,7 +2,7 @@
 // Checks that the guide's transport declares every required override.
 #include <cstddef>
 #include <cstdint>
-#include <pico_sh2/pico_sh2.hpp>
+#include <sh2/sh2.hpp>
 #include <span>
 #include <type_traits>
 

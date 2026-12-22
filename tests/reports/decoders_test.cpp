@@ -2,7 +2,7 @@
 // Golden vectors check every in-scope decoder's units and Q point
 // (1000-3625 §6.5; DR-1).
 // Powers of two give exact EXPECT_FLOAT_EQ values.
-#include "pico_sh2/reports/decoders.hpp"
+#include "sh2/reports/decoders.hpp"
 
 #include <gtest/gtest.h>
 
@@ -11,15 +11,15 @@
 #include <span>
 #include <vector>
 
-#include "pico_sh2/reports/q_override.hpp"
-#include "pico_sh2/reports/q_point.hpp"
-#include "pico_sh2/reports/report_layout.hpp"
-#include "pico_sh2/reports/report_length_table.hpp"
-#include "pico_sh2/reports/sensor_event.hpp"
-#include "pico_sh2/reports/sensor_id.hpp"
-#include "pico_sh2/util/result.hpp"
+#include "sh2/reports/q_override.hpp"
+#include "sh2/reports/q_point.hpp"
+#include "sh2/reports/report_layout.hpp"
+#include "sh2/reports/report_length_table.hpp"
+#include "sh2/reports/sensor_event.hpp"
+#include "sh2/reports/sensor_id.hpp"
+#include "sh2/util/result.hpp"
 
-namespace pico_sh2::reports {
+namespace sh2::reports {
 namespace {
 
 // A calibrated accelerometer report (0x01, Q8): X=+1, Y=+2, Z=-1 m/s^2,
@@ -578,4 +578,4 @@ TEST(QOverride, ReplaceAndCapacity) {
 }
 
 }  // namespace
-}  // namespace pico_sh2::reports
+}  // namespace sh2::reports

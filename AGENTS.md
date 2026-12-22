@@ -1,4 +1,4 @@
-# pico-sh2
+# sh2
 
 This repository is a platform-independent C++20 implementation of the SH-2 sensor protocol and its SHTP transport. Its
 `house.toml` selects the pinned platform and package modes. Read README.md,

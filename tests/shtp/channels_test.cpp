@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
-#include "pico_sh2/shtp/channels.hpp"
+#include "sh2/shtp/channels.hpp"
 
 #include <gtest/gtest.h>
 
-namespace pico_sh2::shtp {
+namespace sh2::shtp {
 namespace {
 
 // The fixed SHTP command channel is usable before advertisement; SH-2 roles
@@ -96,4 +96,4 @@ TEST(Channels, LengthFieldMasks) {
 }
 
 }  // namespace
-}  // namespace pico_sh2::shtp
+}  // namespace sh2::shtp

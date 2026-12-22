@@ -10,36 +10,36 @@
 #include <string>
 #include <vector>
 
-#include "pico_sh2/reports/decoders.hpp"
-#include "pico_sh2/reports/sensor_id.hpp"
-#include "pico_sh2/sh2/command.hpp"
-#include "pico_sh2/sh2/frs.hpp"
-#include "pico_sh2/sh2/profile.hpp"
-#include "pico_sh2/sh2/session.hpp"
-#include "pico_sh2/shtp/channels.hpp"
-#include "pico_sh2/testing/fake_hub.hpp"
-#include "pico_sh2/testing/frame_builder.hpp"
-#include "pico_sh2/util/result.hpp"
 #include "session_fixture.hpp"
+#include "sh2/reports/decoders.hpp"
+#include "sh2/reports/sensor_id.hpp"
+#include "sh2/sh2/command.hpp"
+#include "sh2/sh2/frs.hpp"
+#include "sh2/sh2/profile.hpp"
+#include "sh2/sh2/session.hpp"
+#include "sh2/shtp/channels.hpp"
+#include "sh2/testing/fake_hub.hpp"
+#include "sh2/testing/frame_builder.hpp"
+#include "sh2/util/result.hpp"
 
 namespace {
 
-using pico_sh2::sh2_test::drive_to_ready;
-using pico_sh2::sh2_test::EventCapture;
-using pico_sh2::sh2_test::make_session;
-using pico_sh2::sh2_test::moved;
-using pico_sh2::sh2_test::visit_all;
-using pico_sh2::testing::advertisement;
-using pico_sh2::testing::control_channel;
-using pico_sh2::testing::FakeHub;
-using pico_sh2::testing::feature_response;
-using pico_sh2::testing::flush_completed;
-using pico_sh2::testing::frame;
-using pico_sh2::testing::input_normal_channel;
+using sh2::sh2_test::drive_to_ready;
+using sh2::sh2_test::EventCapture;
+using sh2::sh2_test::make_session;
+using sh2::sh2_test::moved;
+using sh2::sh2_test::visit_all;
+using sh2::testing::advertisement;
+using sh2::testing::control_channel;
+using sh2::testing::FakeHub;
+using sh2::testing::feature_response;
+using sh2::testing::flush_completed;
+using sh2::testing::frame;
+using sh2::testing::input_normal_channel;
 
-using pico_sh2::COUNTER_COUNT;
-using pico_sh2::Session;
-using pico_sh2::SessionCounters;
+using sh2::COUNTER_COUNT;
+using sh2::Session;
+using sh2::SessionCounters;
 
 TEST(SessionCounters, DefaultConstructsToZero) {
     const SessionCounters counters;
@@ -136,8 +136,8 @@ TEST(SessionCounters, AnOversizeCargoMovesOnlyReassemblyDrops) {
 
     const SessionCounters before = session.counters();
     // One byte beyond this profile's reassembly capacity; the profiles differ.
-    const std::size_t declared = pico_sh2::ActiveProfile::MAX_CARGO_LEN +
-                                 pico_sh2::shtp::HEADER_SIZE + 1;
+    const std::size_t declared =
+        sh2::ActiveProfile::MAX_CARGO_LEN + sh2::shtp::HEADER_SIZE + 1;
     hub.queue_transfer(
         std::vector<std::uint8_t>{
             static_cast<std::uint8_t>(declared & 0xFFU),
@@ -155,8 +155,8 @@ TEST(SessionCounters, ADecodedInputReportMovesCargoesInAndEventsDecoded) {
     Session session = make_session(hub);
     EventCapture capture;
     session.set_event_sink(
-        pico_sh2::reports::EventSink::bind<EventCapture,
-                                           &EventCapture::on_event>(&capture));
+        sh2::reports::EventSink::bind<EventCapture, &EventCapture::on_event>(
+            &capture));
     drive_to_ready(hub, session);
 
     const SessionCounters before = session.counters();
@@ -207,7 +207,7 @@ TEST(SessionCounters, AForceFlushMovesFlushesRequestedAndCargoesOut) {
 
     const SessionCounters before = session.counters();
     ASSERT_TRUE(
-        session.force_flush(pico_sh2::reports::SensorId::ACCELEROMETER).ok());
+        session.force_flush(sh2::reports::SensorId::ACCELEROMETER).ok());
     session.service();
 
     EXPECT_EQ(moved(before, session.counters()),
@@ -222,7 +222,7 @@ TEST(SessionCounters, AFlushCompletedMovesCargoesInAndFlushesCompleted) {
     const SessionCounters before = session.counters();
     hub.queue_transfer(frame(control_channel(), 1,
                              flush_completed(static_cast<std::uint8_t>(
-                                 pico_sh2::reports::SensorId::ACCELEROMETER))),
+                                 sh2::reports::SensorId::ACCELEROMETER))),
                        0);
     session.service();
 
@@ -239,7 +239,7 @@ TEST(SessionCounters, AGetFeatureResponseMovesCargoesInAndFeatureResponses) {
     hub.queue_transfer(
         frame(control_channel(), 1,
               feature_response(static_cast<std::uint8_t>(
-                                   pico_sh2::reports::SensorId::ACCELEROMETER),
+                                   sh2::reports::SensorId::ACCELEROMETER),
                                10000)),
         0);
     session.service();
@@ -254,8 +254,8 @@ TEST(SessionCounters, AnUnexpectedReadvertisementMovesCargoesInAndResets) {
     drive_to_ready(hub, session);
 
     const SessionCounters before = session.counters();
-    hub.queue_transfer(
-        frame(pico_sh2::shtp::COMMAND_CHANNEL, 1, advertisement()), 0);
+    hub.queue_transfer(frame(sh2::shtp::COMMAND_CHANNEL, 1, advertisement()),
+                       0);
     session.service();
 
     EXPECT_EQ(moved(before, session.counters()),
@@ -267,10 +267,10 @@ TEST(SessionCounters, ARefusedWriteMovesOnlyWriteErrors) {
     Session session = make_session(hub);
     drive_to_ready(hub, session);
     ASSERT_TRUE(
-        session.get_feature(pico_sh2::reports::SensorId::ACCELEROMETER).ok());
+        session.get_feature(sh2::reports::SensorId::ACCELEROMETER).ok());
 
     const SessionCounters before = session.counters();
-    hub.fail_next_write(pico_sh2::Sh2Error::BUS_ERROR);
+    hub.fail_next_write(sh2::Sh2Error::BUS_ERROR);
     session.service();
 
     EXPECT_EQ(moved(before, session.counters()),
@@ -281,14 +281,14 @@ TEST(SessionCounters, AnFrsResponseForAnotherRecordMovesCargoesInAndStray) {
     FakeHub hub;
     Session session = make_session(hub);
     drive_to_ready(hub, session);
-    ASSERT_TRUE(session.frs_read(pico_sh2::frs_type::SYSTEM_ORIENTATION).ok());
+    ASSERT_TRUE(session.frs_read(sh2::frs_type::SYSTEM_ORIENTATION).ok());
     session.service();
 
     const SessionCounters before = session.counters();
     hub.queue_transfer(
         frame(control_channel(), 1,
-              pico_sh2::testing::frs_read_response(
-                  pico_sh2::frs_type::DYNAMIC_CALIBRATION, 3, 1, 0, 1, 0)),
+              sh2::testing::frs_read_response(
+                  sh2::frs_type::DYNAMIC_CALIBRATION, 3, 1, 0, 1, 0)),
         0);
     session.service();
 
@@ -301,10 +301,10 @@ TEST(SessionCounters, AnFrsResponseForAnotherRecordMovesCargoesInAndStray) {
 TEST(SessionCounters, AStartupPhaseTimeoutMovesOnlyStartupTimeouts) {
     FakeHub hub;
     Session session = make_session(hub);
-    pico_sh2::sh2_test::advance_to_wait_advertisement(hub, session);
+    sh2::sh2_test::advance_to_wait_advertisement(hub, session);
 
     const SessionCounters before = session.counters();
-    hub.advance_time(pico_sh2::sh2_test::TEST_PHASE_TIMEOUT_US + 1);
+    hub.advance_time(sh2::sh2_test::TEST_PHASE_TIMEOUT_US + 1);
     session.service();
 
     EXPECT_EQ(moved(before, session.counters()),
@@ -318,7 +318,7 @@ TEST(SessionCounters, AShortControlReportMovesCargoesInAndProtocolErrors) {
 
     const SessionCounters before = session.counters();
     std::vector<std::uint8_t> response = feature_response(
-        static_cast<std::uint8_t>(pico_sh2::reports::SensorId::ACCELEROMETER),
+        static_cast<std::uint8_t>(sh2::reports::SensorId::ACCELEROMETER),
         10000);
     response.pop_back();
     hub.queue_transfer(frame(control_channel(), 1, response), 0);
@@ -337,7 +337,7 @@ TEST(SessionCounters,
     const SessionCounters before = session.counters();
     // The failure applies to a read with data pending, so one is queued.
     hub.queue_transfer(frame(input_normal_channel(), 0, {}), 0);
-    hub.fail_next_read(pico_sh2::Sh2Error::BUS_ERROR);
+    hub.fail_next_read(sh2::Sh2Error::BUS_ERROR);
     session.service();
 
     EXPECT_EQ(moved(before, session.counters()),
@@ -393,7 +393,7 @@ TEST(SessionCounters, ACommandSentMovesCommandsSentAndCargoesOut) {
     drive_to_ready(hub, session);
 
     const SessionCounters before = session.counters();
-    ASSERT_TRUE(session.send_command(pico_sh2::command::COUNTER).ok());
+    ASSERT_TRUE(session.send_command(sh2::command::COUNTER).ok());
     session.service();
 
     EXPECT_EQ(moved(before, session.counters()),
@@ -410,8 +410,7 @@ TEST(SessionCounters,
 
     const SessionCounters before = session.counters();
     ASSERT_TRUE(
-        session.send_command_without_response(pico_sh2::command::PERIODIC_DCD)
-            .ok());
+        session.send_command_without_response(sh2::command::PERIODIC_DCD).ok());
     session.service();
     hub.advance_time(500'001);
     session.service();
@@ -424,14 +423,14 @@ TEST(SessionCounters, AMatchedResponseMovesCargoesInAndCommandCompletions) {
     FakeHub hub;
     Session session = make_session(hub);
     drive_to_ready(hub, session);
-    ASSERT_TRUE(session.send_command(pico_sh2::command::COUNTER).ok());
+    ASSERT_TRUE(session.send_command(sh2::command::COUNTER).ok());
     session.service();
 
     const SessionCounters before = session.counters();
-    hub.queue_transfer(frame(control_channel(), 1,
-                             pico_sh2::testing::command_response(
-                                 pico_sh2::command::COUNTER, 0, false)),
-                       0);
+    hub.queue_transfer(
+        frame(control_channel(), 1,
+              sh2::testing::command_response(sh2::command::COUNTER, 0, false)),
+        0);
     session.service();
 
     EXPECT_EQ(moved(before, session.counters()),
@@ -442,11 +441,11 @@ TEST(SessionCounters, AnUnansweredCommandMovesOnlyCommandTimeouts) {
     FakeHub hub;
     Session session = make_session(hub);
     drive_to_ready(hub, session);
-    ASSERT_TRUE(session.send_command(pico_sh2::command::COUNTER).ok());
+    ASSERT_TRUE(session.send_command(sh2::command::COUNTER).ok());
     session.service();
 
     const SessionCounters before = session.counters();
-    hub.advance_time(pico_sh2::sh2_test::TEST_TRANSACTION_TIMEOUT_US + 1);
+    hub.advance_time(sh2::sh2_test::TEST_TRANSACTION_TIMEOUT_US + 1);
     session.service();
 
     EXPECT_EQ(moved(before, session.counters()),
@@ -457,15 +456,15 @@ TEST(SessionCounters, AFinishedFrsReadMovesCargoesInAndFrsCompletions) {
     FakeHub hub;
     Session session = make_session(hub);
     drive_to_ready(hub, session);
-    ASSERT_TRUE(session.frs_read(pico_sh2::frs_type::SYSTEM_ORIENTATION).ok());
+    ASSERT_TRUE(session.frs_read(sh2::frs_type::SYSTEM_ORIENTATION).ok());
     session.service();
 
     const SessionCounters before = session.counters();
     // Status 3: record completed.
     hub.queue_transfer(
         frame(control_channel(), 1,
-              pico_sh2::testing::frs_read_response(
-                  pico_sh2::frs_type::SYSTEM_ORIENTATION, 3, 1, 0, 1, 0)),
+              sh2::testing::frs_read_response(sh2::frs_type::SYSTEM_ORIENTATION,
+                                              3, 1, 0, 1, 0)),
         0);
     session.service();
 
@@ -477,11 +476,11 @@ TEST(SessionCounters, AnUnansweredFrsReadMovesOnlyFrsTimeouts) {
     FakeHub hub;
     Session session = make_session(hub);
     drive_to_ready(hub, session);
-    ASSERT_TRUE(session.frs_read(pico_sh2::frs_type::SYSTEM_ORIENTATION).ok());
+    ASSERT_TRUE(session.frs_read(sh2::frs_type::SYSTEM_ORIENTATION).ok());
     session.service();
 
     const SessionCounters before = session.counters();
-    hub.advance_time(pico_sh2::sh2_test::TEST_TRANSACTION_TIMEOUT_US + 1);
+    hub.advance_time(sh2::sh2_test::TEST_TRANSACTION_TIMEOUT_US + 1);
     session.service();
 
     EXPECT_EQ(moved(before, session.counters()),
@@ -494,8 +493,7 @@ TEST(SessionCounters, AnErrorListMovesCargoesInAndHubErrorLists) {
     drive_to_ready(hub, session);
 
     const SessionCounters before = session.counters();
-    hub.queue_transfer(frame(pico_sh2::shtp::COMMAND_CHANNEL, 1, {0x01, 0x09}),
-                       0);
+    hub.queue_transfer(frame(sh2::shtp::COMMAND_CHANNEL, 1, {0x01, 0x09}), 0);
     session.service();
 
     EXPECT_EQ(moved(before, session.counters()),
@@ -506,14 +504,14 @@ TEST(SessionCounters, AnErrorListMovesCargoesInAndHubErrorLists) {
 
 // Every visited counter is unsigned 32-bit and wraps modulo 2^32 (OR-1).
 TEST(SessionCounters, EveryEnumeratedCounterIsUnsigned32Bit) {
-    const pico_sh2::SessionCounters counters;
+    const sh2::SessionCounters counters;
     std::size_t visited = 0;
-    pico_sh2::for_each_counter(
+    sh2::for_each_counter(
         counters,
         [&visited]([[maybe_unused]] const char* name,
                    [[maybe_unused]] const char* description, auto value) {
             static_assert(std::same_as<decltype(value), std::uint32_t>);
             ++visited;
         });
-    EXPECT_EQ(visited, pico_sh2::COUNTER_COUNT);
+    EXPECT_EQ(visited, sh2::COUNTER_COUNT);
 }

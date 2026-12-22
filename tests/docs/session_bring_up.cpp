@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MIT
 // Compiles session startup with the guide's transport, sink and context.
-#include <pico_sh2/pico_sh2.hpp>
+#include <sh2/sh2.hpp>
 
 namespace doc_examples {
 struct Context {};
 
-void on_event(void* ctx, const pico_sh2::reports::SensorEvent& event);
+void on_event(void* ctx, const sh2::reports::SensorEvent& event);
 
-void session_bring_up(pico_sh2::IHalTransport& transport, Context& ctx) {
+void session_bring_up(sh2::IHalTransport& transport, Context& ctx) {
 #include "session_bring_up.inc"
 }
 }  // namespace doc_examples

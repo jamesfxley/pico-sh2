@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MIT
-#include "pico_sh2/sh2/profile.hpp"
+#include "sh2/sh2/profile.hpp"
 
 #include <gtest/gtest.h>
 
 #include <cstddef>
 
-#include "pico_sh2/sh2/session.hpp"
+#include "sh2/sh2/session.hpp"
 
-namespace pico_sh2 {
+namespace sh2 {
 namespace {
 
 // binding_matches() and the constructor agree for a matching build.
@@ -190,4 +190,4 @@ TEST(Profile, CeilingClearsTheBuffersTheProfileAsksFor) {
 }
 
 }  // namespace
-}  // namespace pico_sh2
+}  // namespace sh2

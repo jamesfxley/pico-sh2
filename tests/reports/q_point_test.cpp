@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
-#include "pico_sh2/reports/q_point.hpp"
+#include "sh2/reports/q_point.hpp"
 
 #include <gtest/gtest.h>
 
-namespace pico_sh2::reports {
+namespace sh2::reports {
 namespace {
 
 TEST(QPoint, ConvertsByPowerOfTwo) {
@@ -27,4 +27,4 @@ TEST(QPoint, IsConstexpr) {
 }
 
 }  // namespace
-}  // namespace pico_sh2::reports
+}  // namespace sh2::reports

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-#include "pico_sh2/testing/fake_hub.hpp"
+#include "sh2/testing/fake_hub.hpp"
 
 #include <gtest/gtest.h>
 
@@ -7,11 +7,11 @@
 #include <cstdint>
 #include <span>
 
-#include "pico_sh2/shtp/channels.hpp"
-#include "pico_sh2/shtp/header.hpp"
-#include "pico_sh2/util/result.hpp"
+#include "sh2/shtp/channels.hpp"
+#include "sh2/shtp/header.hpp"
+#include "sh2/util/result.hpp"
 
-namespace pico_sh2::testing {
+namespace sh2::testing {
 namespace {
 
 TEST(FakeHub, DeliversQueuedTransferWithTimestamp) {
@@ -51,12 +51,12 @@ TEST(FakeHub, ReadWithNoDataSucceedsWithAZeroLengthHeader) {
                                     0xFF, 0xFF, 0xFF, 0xFF};
     const auto read = hub.read_transfer(dst);
     ASSERT_TRUE(read.ok());
-    EXPECT_EQ(read.value().length, pico_sh2::shtp::HEADER_SIZE);
+    EXPECT_EQ(read.value().length, sh2::shtp::HEADER_SIZE);
     // The header is zeroed, so parse_header() reads it as a null transfer.
     EXPECT_EQ(dst[0], 0U);
     EXPECT_EQ(dst[1], 0U);
-    const auto parsed = pico_sh2::shtp::parse_header(
-        std::span<const std::uint8_t>(dst.data(), pico_sh2::shtp::HEADER_SIZE));
+    const auto parsed = sh2::shtp::parse_header(
+        std::span<const std::uint8_t>(dst.data(), sh2::shtp::HEADER_SIZE));
     ASSERT_TRUE(parsed.ok());
     EXPECT_TRUE(parsed.value().is_empty());
 }
@@ -92,4 +92,4 @@ TEST(FakeHub, TracksResetAndTime) {
 }
 
 }  // namespace
-}  // namespace pico_sh2::testing
+}  // namespace sh2::testing

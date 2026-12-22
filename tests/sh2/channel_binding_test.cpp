@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Channel names bind roles only within their application GUID (SR-10).
-#include "pico_sh2/sh2/channel_binding.hpp"
+#include "sh2/sh2/channel_binding.hpp"
 
 #include <gtest/gtest.h>
 
@@ -9,13 +9,13 @@
 #include <string_view>
 
 #include "emb_util/bytes/as_bytes.hpp"
-#include "pico_sh2/shtp/advertisement.hpp"
-#include "pico_sh2/shtp/channels.hpp"
+#include "sh2/shtp/advertisement.hpp"
+#include "sh2/shtp/channels.hpp"
 
 namespace {
 
-using pico_sh2::shtp::AdvertisedChannel;
-using pico_sh2::shtp::ChannelRole;
+using sh2::shtp::AdvertisedChannel;
+using sh2::shtp::ChannelRole;
 
 AdvertisedChannel channel(std::uint32_t guid, std::string_view name) {
     AdvertisedChannel advertised;
@@ -26,27 +26,25 @@ AdvertisedChannel channel(std::uint32_t guid, std::string_view name) {
 }
 
 TEST(ChannelBinding, EachRoleBindsUnderItsOwnApplication) {
-    EXPECT_EQ(pico_sh2::role_of_advertised(channel(1, "device")),
+    EXPECT_EQ(sh2::role_of_advertised(channel(1, "device")),
               ChannelRole::DEVICE);
-    EXPECT_EQ(pico_sh2::role_of_advertised(channel(2, "control")),
+    EXPECT_EQ(sh2::role_of_advertised(channel(2, "control")),
               ChannelRole::CONTROL);
-    EXPECT_EQ(pico_sh2::role_of_advertised(channel(2, "inputNormal")),
+    EXPECT_EQ(sh2::role_of_advertised(channel(2, "inputNormal")),
               ChannelRole::INPUT_NORMAL);
-    EXPECT_EQ(pico_sh2::role_of_advertised(channel(2, "inputWake")),
+    EXPECT_EQ(sh2::role_of_advertised(channel(2, "inputWake")),
               ChannelRole::INPUT_WAKE);
-    EXPECT_EQ(pico_sh2::role_of_advertised(channel(2, "inputGyroRv")),
+    EXPECT_EQ(sh2::role_of_advertised(channel(2, "inputGyroRv")),
               ChannelRole::INPUT_GYRO_RV);
 }
 
 TEST(ChannelBinding, ASensorhubNameUnderAnotherApplicationBindsNothing) {
     // SHTP's own command channel is named "control" too.
-    EXPECT_EQ(pico_sh2::role_of_advertised(channel(0, "control")),
+    EXPECT_EQ(sh2::role_of_advertised(channel(0, "control")), std::nullopt);
+    EXPECT_EQ(sh2::role_of_advertised(channel(1, "control")), std::nullopt);
+    EXPECT_EQ(sh2::role_of_advertised(channel(0xEFBEADDE, "inputNormal")),
               std::nullopt);
-    EXPECT_EQ(pico_sh2::role_of_advertised(channel(1, "control")),
-              std::nullopt);
-    EXPECT_EQ(pico_sh2::role_of_advertised(channel(0xEFBEADDE, "inputNormal")),
-              std::nullopt);
-    EXPECT_EQ(pico_sh2::role_of_advertised(channel(2, "device")), std::nullopt);
+    EXPECT_EQ(sh2::role_of_advertised(channel(2, "device")), std::nullopt);
 }
 
 }  // namespace

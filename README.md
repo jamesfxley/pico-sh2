@@ -1,9 +1,10 @@
-# pico-sh2
+# sh2
 
-[![CI](https://github.com/jamesfxley/pico-sh2/actions/workflows/ci.yml/badge.svg)](https://github.com/jamesfxley/pico-sh2/actions/workflows/ci.yml)
+[![CI](https://github.com/jamesfxley/sh2/actions/workflows/ci.yml/badge.svg)](https://github.com/jamesfxley/sh2/actions/workflows/ci.yml)
 
-`pico-sh2` implements the SH-2 sensor protocol and SHTP transport in C++20 for
-CEVA/Hillcrest BNO08x IMUs (BNO085/BNO086).
+`sh2` implements the SH-2 sensor protocol and SHTP transport in C++20 for
+CEVA/Hillcrest BNO08x IMUs (BNO085/BNO086). It is not CEVA's
+C driver, whose repository is also named `sh2`.
 
 The library has no Pico SDK or operating-system dependency. It reaches hardware
 through `IHalTransport`, which can connect it to a host fake or an I2C/SPI
@@ -21,20 +22,20 @@ itself is built for a host and for Cortex-M33 and Cortex-M0+ cross builds with
 
 ```cmake
 include(FetchContent)
-FetchContent_Declare(pico_sh2
-    GIT_REPOSITORY https://github.com/jamesfxley/pico-sh2.git
-    GIT_TAG v0.2.0)  # pin the release you build against
-FetchContent_MakeAvailable(pico_sh2)
+FetchContent_Declare(sh2
+    GIT_REPOSITORY https://github.com/jamesfxley/sh2.git
+    GIT_TAG v0.3.0)  # pin the release you build against
+FetchContent_MakeAvailable(sh2)
 
-target_link_libraries(app PRIVATE pico_sh2::core)
+target_link_libraries(app PRIVATE sh2::core)
 ```
 
 <!-- example: readme_include -->
 ```cpp
-#include <pico_sh2/pico_sh2.hpp>
+#include <sh2/sh2.hpp>
 ```
 
-Public symbols use `namespace pico_sh2` and headers under `pico_sh2/`.
+Public symbols use `namespace sh2` and headers under `sh2/`.
 The dependency [emb-util](https://github.com/jamesfxley/emb-util) supplies
 `Result`, `Callback`, byte accessors and the outbound ring. Its `emb_util::`
 types appear in this library's signatures.
@@ -78,7 +79,7 @@ python3 dev.py build --tree cross-m0plus
 Sizing, sanitiser and fuzz configurations are listed in the
 [orientation guide](docs/orientation.md#commands). Consumers can fetch the
 source with `FetchContent`.
-The public aggregate target is `pico_sh2::core`; supported module targets are
+The public aggregate target is `sh2::core`; supported module targets are
 listed in the orientation guide. The library has no firmware or networking
 configuration of its own.
 
@@ -106,14 +107,14 @@ increment drop counters; the library allocates nothing after startup.
 - [Usage guide](docs/usage-guide.md): sessions, sensors, events and diagnostics.
 - [Standing deviations](docs/deviations.md): approved suppressions and review
   dates.
-- [Releases](https://github.com/jamesfxley/pico-sh2/releases): changes and
+- [Releases](https://github.com/jamesfxley/sh2/releases): changes and
   migration notes.
 
 ## Releases
 
 Versioning follows
 [EN-06.1](infra/standard/engineering/06-release-and-versioning.md).
-Each [release](https://github.com/jamesfxley/pico-sh2/releases) records changes
+Each [release](https://github.com/jamesfxley/sh2/releases) records changes
 and migration instructions under
 [EN-06.3](infra/standard/engineering/06-release-and-versioning.md).
 

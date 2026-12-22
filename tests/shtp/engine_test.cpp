@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-#include "pico_sh2/shtp/engine.hpp"
+#include "sh2/shtp/engine.hpp"
 
 #include <gtest/gtest.h>
 
@@ -9,15 +9,15 @@
 #include <span>
 #include <vector>
 
-#include "pico_sh2/shtp/channels.hpp"
-#include "pico_sh2/util/result.hpp"
+#include "sh2/shtp/channels.hpp"
+#include "sh2/util/result.hpp"
 
 namespace {
 
-using pico_sh2::Sh2Error;
+using sh2::Sh2Error;
 
-using pico_sh2::shtp::HEADER_SIZE;
-using pico_sh2::shtp::ShtpEngine;
+using sh2::shtp::HEADER_SIZE;
+using sh2::shtp::ShtpEngine;
 
 // Captures cargo fields and payload; origin distinguishes in-place
 // delivery from reassembly (AR-2).

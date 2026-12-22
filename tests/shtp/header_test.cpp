@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-#include "pico_sh2/shtp/header.hpp"
+#include "sh2/shtp/header.hpp"
 
 #include <gtest/gtest.h>
 
@@ -8,15 +8,15 @@
 #include <cstdint>
 #include <span>
 
-#include "pico_sh2/util/result.hpp"
+#include "sh2/util/result.hpp"
 
 namespace {
 
-using pico_sh2::Sh2Error;
+using sh2::Sh2Error;
 
-using pico_sh2::shtp::parse_header;
-using pico_sh2::shtp::SequenceNumber;
-using pico_sh2::shtp::serialize_header;
+using sh2::shtp::parse_header;
+using sh2::shtp::SequenceNumber;
+using sh2::shtp::serialize_header;
 
 // The channel and the sequence number are both a byte; a call that passes
 // them the wrong way round must not compile.

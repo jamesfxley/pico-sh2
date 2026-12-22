@@ -1,4 +1,4 @@
-# pico-sh2 documentation
+# sh2 documentation
 
 | Document | What it is | Read it when |
 |---|---|---|
@@ -11,7 +11,7 @@
 | [deviations.md](deviations.md) | Standing deviations and their review dates | Reviewing a suppression |
 | [deviation-budget.txt](deviation-budget.txt) | Per-language suppression ceilings | Checking suppression counts |
 | [requirement-prefixes.txt](requirement-prefixes.txt) | Requirement prefix vocabulary | Adding a new prefix |
-| [GitHub Releases](https://github.com/jamesfxley/pico-sh2/releases) | Release changes and migration instructions | Upgrading |
+| [GitHub Releases](https://github.com/jamesfxley/sh2/releases) | Release changes and migration instructions | Upgrading |
 
 The specification owns commitments and maps them to acceptance evidence.
 Architecture describes the implementation. A behaviour described only in the

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-#include "pico_sh2/reports/metadata_q.hpp"
+#include "sh2/reports/metadata_q.hpp"
 
 #include <gtest/gtest.h>
 
@@ -7,10 +7,10 @@
 #include <cstdint>
 #include <optional>
 
-#include "pico_sh2/reports/q_override.hpp"
-#include "pico_sh2/reports/sensor_id.hpp"
+#include "sh2/reports/q_override.hpp"
+#include "sh2/reports/sensor_id.hpp"
 
-namespace pico_sh2::reports {
+namespace sh2::reports {
 namespace {
 
 // Metadata word 7 packs Q point 1 low and Q point 2 high
@@ -75,4 +75,4 @@ TEST(MetadataQ, RejectsRecordTypesOutsideTheDecodedSet) {
 }
 
 }  // namespace
-}  // namespace pico_sh2::reports
+}  // namespace sh2::reports

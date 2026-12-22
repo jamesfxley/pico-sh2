@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 // Enabling a sensor on a running session.
-#include <pico_sh2/pico_sh2.hpp>
+#include <sh2/sh2.hpp>
 
 namespace doc_examples {
-void set_feature(pico_sh2::Session& session) {
+void set_feature(sh2::Session& session) {
 #include "set_feature.inc"
 }
 }  // namespace doc_examples

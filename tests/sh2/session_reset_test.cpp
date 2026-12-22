@@ -7,49 +7,50 @@
 #include <string>
 #include <vector>
 
-#include "pico_sh2/reports/decoders.hpp"
-#include "pico_sh2/reports/sensor_event.hpp"
-#include "pico_sh2/reports/sensor_id.hpp"
-#include "pico_sh2/sh2/command.hpp"
-#include "pico_sh2/sh2/frs.hpp"
-#include "pico_sh2/sh2/profile.hpp"
-#include "pico_sh2/sh2/session.hpp"
-#include "pico_sh2/sh2/startup_phase.hpp"
-#include "pico_sh2/shtp/channels.hpp"
-#include "pico_sh2/testing/fake_hub.hpp"
-#include "pico_sh2/testing/frame_builder.hpp"
-#include "pico_sh2/util/result.hpp"
 #include "session_fixture.hpp"
+#include "sh2/reports/decoders.hpp"
+#include "sh2/reports/sensor_event.hpp"
+#include "sh2/reports/sensor_id.hpp"
+#include "sh2/sh2/command.hpp"
+#include "sh2/sh2/frs.hpp"
+#include "sh2/sh2/profile.hpp"
+#include "sh2/sh2/session.hpp"
+#include "sh2/sh2/startup_phase.hpp"
+#include "sh2/shtp/channels.hpp"
+#include "sh2/testing/fake_hub.hpp"
+#include "sh2/testing/frame_builder.hpp"
+#include "sh2/util/result.hpp"
 
 namespace {
 
-using pico_sh2::sh2_test::advance_to_wait_advertisement;
-using pico_sh2::sh2_test::CommandCapture;
-using pico_sh2::sh2_test::drive_to_ready;
-using pico_sh2::sh2_test::make_session;
-using pico_sh2::sh2_test::moved;
-using pico_sh2::sh2_test::ResetObserver;
-using pico_sh2::sh2_test::TEST_PHASE_TIMEOUT_US;
-using pico_sh2::sh2_test::test_timing;
-using pico_sh2::testing::advertisement;
-using pico_sh2::testing::control_channel;
-using pico_sh2::testing::device_channel;
-using pico_sh2::testing::FakeHub;
-using pico_sh2::testing::frame;
-using pico_sh2::testing::initialize_response;
-using pico_sh2::testing::reset_complete;
+using sh2::sh2_test::advance_to_wait_advertisement;
+using sh2::sh2_test::CommandCapture;
+using sh2::sh2_test::drive_to_ready;
+using sh2::sh2_test::make_session;
+using sh2::sh2_test::moved;
+using sh2::sh2_test::ResetObserver;
+using sh2::sh2_test::TEST_PHASE_TIMEOUT_US;
+using sh2::sh2_test::test_timing;
+using sh2::testing::advertisement;
+using sh2::testing::control_channel;
+using sh2::testing::device_channel;
+using sh2::testing::FakeHub;
+using sh2::testing::frame;
+using sh2::testing::initialize_response;
+using sh2::testing::reset_complete;
 
-using pico_sh2::Session;
-using pico_sh2::SessionState;
-using pico_sh2::Sh2Error;
-using pico_sh2::StartupPhase;
+using sh2::Session;
+using sh2::SessionState;
+using sh2::Sh2Error;
+using sh2::StartupPhase;
 
 TEST(Session, UnexpectedAdvertisementRestartsHandshake) {
     FakeHub hub;
     Session session = make_session(hub);
     ResetObserver observer;
-    session.set_reset_sink(pico_sh2::Session::ResetSink::bind<
-                           ResetObserver, &ResetObserver::on_reset>(&observer));
+    session.set_reset_sink(
+        sh2::Session::ResetSink::bind<ResetObserver, &ResetObserver::on_reset>(
+            &observer));
     advance_to_wait_advertisement(hub, session);
     hub.queue_transfer(frame(0, 0, advertisement()), 0);
     hub.queue_transfer(frame(1, 0, {0x01}), 0);
@@ -166,8 +167,9 @@ TEST(Session, TransportErrorWhileReadyRestartsTheHandshake) {
     FakeHub hub;
     Session session = make_session(hub);
     ResetObserver observer;
-    session.set_reset_sink(pico_sh2::Session::ResetSink::bind<
-                           ResetObserver, &ResetObserver::on_reset>(&observer));
+    session.set_reset_sink(
+        sh2::Session::ResetSink::bind<ResetObserver, &ResetObserver::on_reset>(
+            &observer));
     drive_to_ready(hub, session);
     // A read error while READY restarts the handshake and notifies
     // the consumer without faulting (SR-5).
@@ -194,7 +196,7 @@ TEST(Session, MirroredCountersSurviveATransportError) {
     FakeHub hub;
     Session session = make_session(hub);
     drive_to_ready(hub, session);
-    const pico_sh2::SessionCounters before = session.counters();
+    const sh2::SessionCounters before = session.counters();
 
     // One good cargo is delivered, then the next read fails in the same pass.
     hub.queue_transfer(frame(2, 1, {0x00}), 0);
@@ -218,14 +220,14 @@ TEST(Session, CountersSurviveBegin) {
     Session session = make_session(hub);
     drive_to_ready(hub, session);
     // Both timeout counters are made non-zero so clearing them is observable.
-    ASSERT_TRUE(session.send_command(pico_sh2::command::COUNTER).ok());
-    ASSERT_TRUE(session.frs_read(pico_sh2::frs_type::SYSTEM_ORIENTATION).ok());
-    hub.advance_time(pico_sh2::sh2_test::TEST_TRANSACTION_TIMEOUT_US + 1);
+    ASSERT_TRUE(session.send_command(sh2::command::COUNTER).ok());
+    ASSERT_TRUE(session.frs_read(sh2::frs_type::SYSTEM_ORIENTATION).ok());
+    hub.advance_time(sh2::sh2_test::TEST_TRANSACTION_TIMEOUT_US + 1);
     session.service();
     ASSERT_GT(session.counters().command_timeouts, 0U);
     ASSERT_GT(session.counters().frs_timeouts, 0U);
     std::vector<std::uint32_t> before;
-    pico_sh2::for_each_counter(
+    sh2::for_each_counter(
         session.counters(),
         [&before](const char*, const char*, std::uint32_t value) {
             before.push_back(value);
@@ -238,11 +240,10 @@ TEST(Session, CountersSurviveBegin) {
     session.service();
 
     std::vector<std::uint32_t> after;
-    pico_sh2::for_each_counter(
-        session.counters(),
-        [&after](const char*, const char*, std::uint32_t value) {
-            after.push_back(value);
-        });
+    sh2::for_each_counter(session.counters(), [&after](const char*, const char*,
+                                                       std::uint32_t value) {
+        after.push_back(value);
+    });
     EXPECT_EQ(after, before);
 }
 
@@ -280,7 +281,7 @@ TEST(Session, DrainIsBoundedPerServiceCall) {
     // Comparing with the profile bound catches an overlong pass; the flood size
     // would accept a pass leaving just one transfer (AR-3).
     EXPECT_LE(session.counters().protocol_errors,
-              pico_sh2::ActiveProfile::MAX_TRANSFERS_PER_SERVICE);
+              sh2::ActiveProfile::MAX_TRANSFERS_PER_SERVICE);
     std::uint32_t guard = 0;
     while (session.counters().protocol_errors < FLOOD && guard < 100) {
         session.service();
@@ -296,7 +297,7 @@ TEST(Session, BeginDropsCargoesQueuedBeforeIt) {
 
     // Queue a request but do not service, so it is still staged.
     ASSERT_TRUE(
-        session.get_feature(pico_sh2::reports::SensorId::ACCELEROMETER).ok());
+        session.get_feature(sh2::reports::SensorId::ACCELEROMETER).ok());
     const std::size_t writes_before = hub.writes().size();
 
     // Restarting must discard the staged request before the new handshake.
@@ -310,7 +311,7 @@ TEST(Session, BeginClearsAnOutstandingCommand) {
     FakeHub hub;
     Session session = make_session(hub);
     drive_to_ready(hub, session);
-    ASSERT_TRUE(session.send_command(pico_sh2::command::COUNTER).ok());
+    ASSERT_TRUE(session.send_command(sh2::command::COUNTER).ok());
     EXPECT_TRUE(session.command_pending());
 
     session.begin();
@@ -318,7 +319,7 @@ TEST(Session, BeginClearsAnOutstandingCommand) {
 
     // The command slot is genuinely free again, not merely reported so.
     drive_to_ready(hub, session);
-    EXPECT_TRUE(session.send_command(pico_sh2::command::COUNTER).ok());
+    EXPECT_TRUE(session.send_command(sh2::command::COUNTER).ok());
 }
 
 TEST(Session, BeginClearsAnInProgressFrsOperation) {
@@ -340,7 +341,7 @@ TEST(Session, HubResetClearsAnOutstandingCommand) {
     FakeHub hub;
     Session session = make_session(hub);
     drive_to_ready(hub, session);
-    ASSERT_TRUE(session.send_command(pico_sh2::command::COUNTER).ok());
+    ASSERT_TRUE(session.send_command(sh2::command::COUNTER).ok());
     EXPECT_TRUE(session.command_pending());
 
     // The hub re-advertises: it reset underneath us.
@@ -406,9 +407,9 @@ TEST(Session, RequestResetWritesTheExecutableCommand) {
     ASSERT_FALSE(hub.writes().empty());
     const auto& frame = hub.writes().back().frame;
     // A one-byte cargo on the executable channel, value 1.
-    ASSERT_EQ(frame.size(), pico_sh2::shtp::HEADER_SIZE + 1);
+    ASSERT_EQ(frame.size(), sh2::shtp::HEADER_SIZE + 1);
     EXPECT_EQ(frame[2], device_channel());
-    EXPECT_EQ(frame[pico_sh2::shtp::HEADER_SIZE], 0x01);
+    EXPECT_EQ(frame[sh2::shtp::HEADER_SIZE], 0x01);
 }
 
 // A seeded device channel allows reset before ready (SR-7).
@@ -425,9 +426,9 @@ TEST(Session, RequestResetDoesNotNeedReady) {
 
     ASSERT_FALSE(hub.writes().empty());
     const auto& frame = hub.writes().back().frame;
-    ASSERT_EQ(frame.size(), pico_sh2::shtp::HEADER_SIZE + 1);
+    ASSERT_EQ(frame.size(), sh2::shtp::HEADER_SIZE + 1);
     EXPECT_EQ(frame[2], device_channel());
-    EXPECT_EQ(frame[pico_sh2::shtp::HEADER_SIZE], 0x01);
+    EXPECT_EQ(frame[sh2::shtp::HEADER_SIZE], 0x01);
 }
 
 // Without a seed or advertisement, reset returns NOT_READY
@@ -454,9 +455,9 @@ TEST(Session, AnAdvertisementOverridesAWrongSeed) {
     Session session = make_session(hub);  // seeded for base 1
     advance_to_wait_advertisement(hub, session);
 
-    hub.queue_transfer(frame(pico_sh2::shtp::COMMAND_CHANNEL, 0,
-                             advertisement(0x05, 0x18, ACTUAL)),
-                       0);
+    hub.queue_transfer(
+        frame(sh2::shtp::COMMAND_CHANNEL, 0, advertisement(0x05, 0x18, ACTUAL)),
+        0);
     hub.queue_transfer(frame(device_channel(ACTUAL), 0, reset_complete()), 0);
     hub.queue_transfer(
         frame(control_channel(ACTUAL), 0, initialize_response(0)), 0);
@@ -508,7 +509,7 @@ TEST(Session, AResetCompleteWithoutAnAdvertisementRequestsOne) {
     ASSERT_EQ(sent.size(), 6U);
     EXPECT_EQ(sent[0], 6U);  // length LSB
     EXPECT_EQ(sent[1], 0U);  // length MSB
-    EXPECT_EQ(sent[2], pico_sh2::shtp::COMMAND_CHANNEL);
+    EXPECT_EQ(sent[2], sh2::shtp::COMMAND_CHANNEL);
     EXPECT_EQ(sent[4], 0x00U);  // Command 0: Get Advertisement
     EXPECT_EQ(sent[5], 0x01U);  // P0: the entire hub
 }
@@ -654,8 +655,8 @@ TEST(Session, ARememberedFailedInitializeFaults) {
     hub.queue_transfer(frame(2, 0, initialize_response(1)), 0);
     hub.queue_transfer(frame(1, 0, reset_complete()), 0);
     session.service();
-    EXPECT_EQ(session.state(), pico_sh2::SessionState::FAULTED);
-    EXPECT_EQ(session.fault(), pico_sh2::Sh2Error::PROTOCOL);
+    EXPECT_EQ(session.state(), sh2::SessionState::FAULTED);
+    EXPECT_EQ(session.fault(), sh2::Sh2Error::PROTOCOL);
 }
 
 // An intervening restart forgets a remembered Initialize, so a second reset
@@ -732,7 +733,7 @@ TEST(Session, ARememberedInitializeStillReachesTheCommandSink) {
     hub.queue_transfer(frame(2, 0, initialize_response(0)), 0);
     session.service();
     ASSERT_EQ(cap.responses.size(), 1U);
-    EXPECT_EQ(cap.responses[0].command, pico_sh2::command::INITIALIZE);
+    EXPECT_EQ(cap.responses[0].command, sh2::command::INITIALIZE);
 }
 
 TEST(Session, TheHubsAnswerToARequestedResetIsRecognised) {
@@ -762,10 +763,10 @@ TEST(Session, TheHubsAnswerToARequestedResetIsRecognised) {
 TEST(Session, HubResetEndsAnInProgressFrsOperationThroughItsSink) {
     FakeHub hub;
     Session session = make_session(hub);
-    pico_sh2::sh2_test::FrsCapture cap;
-    session.set_frs_sink(pico_sh2::Session::FrsSink::bind<
-                         pico_sh2::sh2_test::FrsCapture,
-                         &pico_sh2::sh2_test::FrsCapture::on_frs>(&cap));
+    sh2::sh2_test::FrsCapture cap;
+    session.set_frs_sink(
+        sh2::Session::FrsSink::bind<sh2::sh2_test::FrsCapture,
+                                    &sh2::sh2_test::FrsCapture::on_frs>(&cap));
     drive_to_ready(hub, session);
     ASSERT_TRUE(session.frs_read(0x2D3E).ok());
 
@@ -778,7 +779,7 @@ TEST(Session, HubResetEndsAnInProgressFrsOperationThroughItsSink) {
     EXPECT_TRUE(cap.words.empty());
 
     // Past the deadline the abandoned read would have had: nothing more.
-    hub.advance_time(pico_sh2::sh2_test::TEST_TRANSACTION_TIMEOUT_US);
+    hub.advance_time(sh2::sh2_test::TEST_TRANSACTION_TIMEOUT_US);
     session.service();
     EXPECT_EQ(cap.calls, 1);
 }
@@ -793,9 +794,7 @@ struct Restarter {
         session->begin();
     }
 
-    void on_event(const pico_sh2::reports::SensorEvent& /*event*/) {
-        restart();
-    }
+    void on_event(const sh2::reports::SensorEvent& /*event*/) { restart(); }
 };
 
 // begin() from the reset sink holds reset for the full interval and completes
@@ -805,7 +804,7 @@ TEST(Session, BeginFromTheResetSinkRestartsCleanly) {
     Session session = make_session(hub);
     Restarter restarter{.session = &session, .calls = 0};
     session.set_reset_sink(
-        pico_sh2::Session::ResetSink::bind<Restarter, &Restarter::restart>(
+        sh2::Session::ResetSink::bind<Restarter, &Restarter::restart>(
             &restarter));
     drive_to_ready(hub, session);
 
@@ -828,7 +827,7 @@ TEST(Session, BeginFromTheEventSinkDropsTheRestOfTheCargo) {
     Session session = make_session(hub);
     Restarter restarter{.session = &session, .calls = 0};
     session.set_event_sink(
-        pico_sh2::reports::EventSink::bind<Restarter, &Restarter::on_event>(
+        sh2::reports::EventSink::bind<Restarter, &Restarter::on_event>(
             &restarter));
     drive_to_ready(hub, session);
 
@@ -850,7 +849,7 @@ struct Pumper {
     Session* session = nullptr;
     std::vector<std::uint16_t> delays;
 
-    void on_event(const pico_sh2::reports::SensorEvent& event) {
+    void on_event(const sh2::reports::SensorEvent& event) {
         delays.push_back(event.delay_100us);
         session->service();
     }
@@ -863,7 +862,7 @@ TEST(Session, ServiceFromASinkIsANoOp) {
     Session session = make_session(hub);
     Pumper pumper{.session = &session, .delays = {}};
     session.set_event_sink(
-        pico_sh2::reports::EventSink::bind<Pumper, &Pumper::on_event>(&pumper));
+        sh2::reports::EventSink::bind<Pumper, &Pumper::on_event>(&pumper));
     drive_to_ready(hub, session);
 
     // Accelerometer reports told apart by their delay byte.

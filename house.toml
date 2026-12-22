@@ -15,32 +15,32 @@ cross-m0plus = "build-install"
 
 [[packages.root.consumer_cases]]
 name = "default"
-producer_args = ["-DPICO_SH2_PROFILE=default"]
+producer_args = ["-DSH2_PROFILE=default"]
 consumer_args = ["-DCMAKE_CXX_FLAGS=-DEXPECT_DEFAULT"]
 expect = "runs"
 
 [[packages.root.consumer_cases]]
 name = "large"
-producer_args = ["-DPICO_SH2_PROFILE=large"]
+producer_args = ["-DSH2_PROFILE=large"]
 consumer_args = ["-DCMAKE_CXX_FLAGS=-DEXPECT_LARGE"]
 expect = "runs"
 
 [[packages.root.consumer_cases]]
 name = "custom"
-producer_args = ["-DPICO_SH2_PROFILE=default", "-DPICO_SH2_PROFILE_HEADER=tests/consumer/profiles/custom.hpp"]
+producer_args = ["-DSH2_PROFILE=default", "-DSH2_PROFILE_HEADER=tests/consumer/profiles/custom.hpp"]
 consumer_args = ["-DCMAKE_CXX_FLAGS=-DEXPECT_CUSTOM"]
 expect = "runs"
 
 [[packages.root.consumer_cases]]
 name = "refused"
-producer_args = ["-DPICO_SH2_PROFILE=default", "-DPICO_SH2_PROFILE_HEADER=tests/consumer/profiles/refused.hpp"]
+producer_args = ["-DSH2_PROFILE=default", "-DSH2_PROFILE_HEADER=tests/consumer/profiles/refused.hpp"]
 expect = "fails"
 stage = "producer-build"
 message = "FRS_MAX_WORDS beyond a 16-bit word count"
 
 [[packages.root.consumer_cases]]
 name = "conflict"
-producer_args = ["-DPICO_SH2_PROFILE_HEADER=tests/consumer/profiles/conflict.hpp", "-DPICO_SH2_PROFILE=large"]
+producer_args = ["-DSH2_PROFILE_HEADER=tests/consumer/profiles/conflict.hpp", "-DSH2_PROFILE=large"]
 expect = "fails"
 stage = "producer-configure"
 message = "both select a profile"
@@ -68,7 +68,7 @@ name = "cross-m0plus"
 profile = "repo_tools.profiles:cross_m0plus"
 
 [ci.axes]
-profile = "PICO_SH2_PROFILE"
+profile = "SH2_PROFILE"
 
 [[ci.require]]
 group = "build"
@@ -96,6 +96,6 @@ prepare = ["python3 dev.py build --tree cross-m33", "python3 dev.py build --tree
 files = [".clang-format", ".clang-tidy", ".clangd", ".editorconfig", ".github/ISSUE_TEMPLATE/config.yml", ".github/ISSUE_TEMPLATE/defect.yml", ".github/pull_request_template.md", ".github/workflows/ci.yml", ".devcontainer/devcontainer.json", "cmake/house_bootstrap.cmake", "dev.py"]
 
 [sync.overlay.devcontainer]
-name = "pico-sh2"
+name = "sh2"
 build = { dockerfile = "Dockerfile", context = ".." }
 runArgs = ["--security-opt", "seccomp=${localWorkspaceFolder}/.devcontainer/seccomp.json"]
