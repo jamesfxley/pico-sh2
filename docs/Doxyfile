@@ -3,7 +3,7 @@
 @INCLUDE_PATH = infra/config
 @INCLUDE      = Doxyfile.base
 
-PROJECT_NAME  = pico-sh2
+PROJECT_NAME  = sh2
 PROJECT_BRIEF = "SH-2/SHTP protocol library for the CEVA/Hillcrest sensor hubs"
 INCLUDE_PATH  = src/sh2/include
 

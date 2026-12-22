@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-#include "pico_sh2/reports/report_layout.hpp"
+#include "sh2/reports/report_layout.hpp"
 
 #include <gtest/gtest.h>
 
@@ -7,7 +7,7 @@
 #include <cstdint>
 #include <span>
 
-namespace pico_sh2::reports {
+namespace sh2::reports {
 namespace {
 
 // Prefix bytes are passed in wire order; four loose bytes do not compile.
@@ -48,4 +48,4 @@ TEST(ReportPrefix, MaxDelay) {
 }
 
 }  // namespace
-}  // namespace pico_sh2::reports
+}  // namespace sh2::reports

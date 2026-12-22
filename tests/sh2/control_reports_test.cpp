@@ -9,35 +9,35 @@
 #include <span>
 #include <type_traits>
 
-#include "pico_sh2/reports/sensor_id.hpp"
-#include "pico_sh2/sh2/command.hpp"
-#include "pico_sh2/sh2/feature.hpp"
-#include "pico_sh2/sh2/flush.hpp"
-#include "pico_sh2/sh2/frs.hpp"
+#include "sh2/reports/sensor_id.hpp"
+#include "sh2/sh2/command.hpp"
+#include "sh2/sh2/feature.hpp"
+#include "sh2/sh2/flush.hpp"
+#include "sh2/sh2/frs.hpp"
 
 namespace {
 
-using pico_sh2::FeatureConfig;
-using pico_sh2::reports::SensorId;
+using sh2::FeatureConfig;
+using sh2::reports::SensorId;
 
 // Set / Get Feature (1000-3625 §6.5.2-6.5.5).
 
 TEST(Feature, SetFeatureLaysOutEveryField) {
     FeatureConfig config;
     config.sensor = SensorId::ROTATION_VECTOR;
-    config.flags = pico_sh2::feature_flag::WAKE;
+    config.flags = sh2::feature_flag::WAKE;
     config.change_sensitivity = 0x1234;
     config.report_interval_us = 0x00051615;  // 333'333 us (~3 kHz)
     config.batch_interval_us = 0x000186A0;   // 100'000 us
     config.sensor_specific = 0xDEADBEEF;
 
-    std::array<std::uint8_t, pico_sh2::FEATURE_REPORT_SIZE> out{};
-    EXPECT_EQ(pico_sh2::serialize_set_feature(config, out),
-              pico_sh2::FEATURE_REPORT_SIZE);
+    std::array<std::uint8_t, sh2::FEATURE_REPORT_SIZE> out{};
+    EXPECT_EQ(sh2::serialize_set_feature(config, out),
+              sh2::FEATURE_REPORT_SIZE);
 
-    EXPECT_EQ(out[0], pico_sh2::SET_FEATURE_COMMAND);
+    EXPECT_EQ(out[0], sh2::SET_FEATURE_COMMAND);
     EXPECT_EQ(out[1], static_cast<std::uint8_t>(SensorId::ROTATION_VECTOR));
-    EXPECT_EQ(out[2], pico_sh2::feature_flag::WAKE);
+    EXPECT_EQ(out[2], sh2::feature_flag::WAKE);
     // Little-endian throughout.
     EXPECT_EQ(out[3], 0x34);
     EXPECT_EQ(out[4], 0x12);
@@ -55,9 +55,9 @@ TEST(Feature, ZeroReportIntervalRoundTrips) {
     config.sensor = SensorId::ACCELEROMETER;
     config.report_interval_us = 0;
 
-    std::array<std::uint8_t, pico_sh2::FEATURE_REPORT_SIZE> out{};
-    pico_sh2::serialize_set_feature(config, out);
-    const FeatureConfig parsed = pico_sh2::parse_feature_response(out);
+    std::array<std::uint8_t, sh2::FEATURE_REPORT_SIZE> out{};
+    sh2::serialize_set_feature(config, out);
+    const FeatureConfig parsed = sh2::parse_feature_response(out);
     EXPECT_EQ(parsed.sensor, SensorId::ACCELEROMETER);
     EXPECT_EQ(parsed.report_interval_us, 0U);
 }
@@ -65,16 +65,16 @@ TEST(Feature, ZeroReportIntervalRoundTrips) {
 TEST(Feature, ResponseParsesBackToTheConfigItEncodes) {
     FeatureConfig config;
     config.sensor = SensorId::GYROSCOPE;
-    config.flags = pico_sh2::feature_flag::CHANGE_SENSITIVITY_ENABLED |
-                   pico_sh2::feature_flag::ALWAYS_ON;
+    config.flags = sh2::feature_flag::CHANGE_SENSITIVITY_ENABLED |
+                   sh2::feature_flag::ALWAYS_ON;
     config.change_sensitivity = 0xBEEF;
     config.report_interval_us = 2'500;
     config.batch_interval_us = 40'000;
     config.sensor_specific = 7;
 
-    std::array<std::uint8_t, pico_sh2::FEATURE_REPORT_SIZE> out{};
-    pico_sh2::serialize_set_feature(config, out);
-    const FeatureConfig parsed = pico_sh2::parse_feature_response(out);
+    std::array<std::uint8_t, sh2::FEATURE_REPORT_SIZE> out{};
+    sh2::serialize_set_feature(config, out);
+    const FeatureConfig parsed = sh2::parse_feature_response(out);
 
     EXPECT_EQ(parsed.sensor, config.sensor);
     EXPECT_EQ(parsed.flags, config.flags);
@@ -91,24 +91,23 @@ TEST(Feature, ResponseParsesBackToTheConfigItEncodes) {
 template <typename Sequence, typename Command>
 concept SerializesCommandWith =
     requires(Sequence sequence, Command command,
-             std::span<std::uint8_t, pico_sh2::COMMAND_REQUEST_SIZE> out) {
-        pico_sh2::serialize_command_request(sequence, command, {}, out);
+             std::span<std::uint8_t, sh2::COMMAND_REQUEST_SIZE> out) {
+        sh2::serialize_command_request(sequence, command, {}, out);
     };
-static_assert(SerializesCommandWith<pico_sh2::CommandSequence, std::uint8_t>);
-static_assert(!SerializesCommandWith<std::uint8_t, pico_sh2::CommandSequence>);
+static_assert(SerializesCommandWith<sh2::CommandSequence, std::uint8_t>);
+static_assert(!SerializesCommandWith<std::uint8_t, sh2::CommandSequence>);
 static_assert(!SerializesCommandWith<std::uint8_t, std::uint8_t>);
 
 TEST(Command, RequestCarriesSequenceCommandAndParameters) {
     std::array<std::uint8_t, 3> params{0xAA, 0xBB, 0xCC};
-    std::array<std::uint8_t, pico_sh2::COMMAND_REQUEST_SIZE> out{};
-    EXPECT_EQ(pico_sh2::serialize_command_request(
-                  pico_sh2::CommandSequence{0x42}, pico_sh2::command::TARE,
-                  params, out),
-              pico_sh2::COMMAND_REQUEST_SIZE);
+    std::array<std::uint8_t, sh2::COMMAND_REQUEST_SIZE> out{};
+    EXPECT_EQ(sh2::serialize_command_request(sh2::CommandSequence{0x42},
+                                             sh2::command::TARE, params, out),
+              sh2::COMMAND_REQUEST_SIZE);
 
-    EXPECT_EQ(out[0], pico_sh2::COMMAND_REQUEST_REPORT);
+    EXPECT_EQ(out[0], sh2::COMMAND_REQUEST_REPORT);
     EXPECT_EQ(out[1], 0x42);
-    EXPECT_EQ(out[2], pico_sh2::command::TARE);
+    EXPECT_EQ(out[2], sh2::command::TARE);
     EXPECT_EQ(out[3], 0xAA);
     EXPECT_EQ(out[4], 0xBB);
     EXPECT_EQ(out[5], 0xCC);
@@ -116,23 +115,23 @@ TEST(Command, RequestCarriesSequenceCommandAndParameters) {
 
 // Unsupplied parameters encode as zero.
 TEST(Command, RequestZeroFillsUnsuppliedParameters) {
-    std::array<std::uint8_t, pico_sh2::COMMAND_REQUEST_SIZE> out{};
+    std::array<std::uint8_t, sh2::COMMAND_REQUEST_SIZE> out{};
     out.fill(0xFF);
     std::array<std::uint8_t, 1> params{0x11};
-    pico_sh2::serialize_command_request(
-        pico_sh2::CommandSequence{0}, pico_sh2::command::COUNTER, params, out);
+    sh2::serialize_command_request(sh2::CommandSequence{0},
+                                   sh2::command::COUNTER, params, out);
     EXPECT_EQ(out[3], 0x11);
-    for (std::size_t i = 4; i < pico_sh2::COMMAND_REQUEST_SIZE; ++i) {
+    for (std::size_t i = 4; i < sh2::COMMAND_REQUEST_SIZE; ++i) {
         EXPECT_EQ(out[i], 0x00) << "parameter byte " << i;
     }
 }
 
 TEST(Command, RequestAcceptsNoParameters) {
-    std::array<std::uint8_t, pico_sh2::COMMAND_REQUEST_SIZE> out{};
-    pico_sh2::serialize_command_request(pico_sh2::CommandSequence{1},
-                                        pico_sh2::command::SAVE_DCD, {}, out);
-    EXPECT_EQ(out[2], pico_sh2::command::SAVE_DCD);
-    for (std::size_t i = 3; i < pico_sh2::COMMAND_REQUEST_SIZE; ++i) {
+    std::array<std::uint8_t, sh2::COMMAND_REQUEST_SIZE> out{};
+    sh2::serialize_command_request(sh2::CommandSequence{1},
+                                   sh2::command::SAVE_DCD, {}, out);
+    EXPECT_EQ(out[2], sh2::command::SAVE_DCD);
+    for (std::size_t i = 3; i < sh2::COMMAND_REQUEST_SIZE; ++i) {
         EXPECT_EQ(out[i], 0x00);
     }
 }
@@ -140,13 +139,13 @@ TEST(Command, RequestAcceptsNoParameters) {
 // FRS requests (1000-3625 §6.3.3-6.3.6).
 
 TEST(Frs, ReadRequestCarriesTheRecordTypeAndZeroesTheRest) {
-    std::array<std::uint8_t, pico_sh2::FRS_READ_REQUEST_SIZE> out{};
+    std::array<std::uint8_t, sh2::FRS_READ_REQUEST_SIZE> out{};
     out.fill(0xFF);
-    EXPECT_EQ(pico_sh2::serialize_frs_read_request(
-                  pico_sh2::frs_type::SYSTEM_ORIENTATION, out),
-              pico_sh2::FRS_READ_REQUEST_SIZE);
+    EXPECT_EQ(
+        sh2::serialize_frs_read_request(sh2::frs_type::SYSTEM_ORIENTATION, out),
+        sh2::FRS_READ_REQUEST_SIZE);
 
-    EXPECT_EQ(out[0], pico_sh2::FRS_READ_REQUEST_REPORT);
+    EXPECT_EQ(out[0], sh2::FRS_READ_REQUEST_REPORT);
     EXPECT_EQ(out[1], 0x00);
     // Read offset zero: the whole record from the start.
     EXPECT_EQ(out[2], 0x00);
@@ -158,15 +157,15 @@ TEST(Frs, ReadRequestCarriesTheRecordTypeAndZeroesTheRest) {
 }
 
 TEST(Frs, WriteRequestCarriesTypeAndLength) {
-    std::array<std::uint8_t, pico_sh2::FRS_WRITE_REQUEST_SIZE> out{};
-    EXPECT_EQ(pico_sh2::serialize_frs_write_request(
-                  pico_sh2::FrsWriteRequest{
-                      .type = pico_sh2::frs_type::GYRO_INTEGRATED_RV_CONFIG,
+    std::array<std::uint8_t, sh2::FRS_WRITE_REQUEST_SIZE> out{};
+    EXPECT_EQ(sh2::serialize_frs_write_request(
+                  sh2::FrsWriteRequest{
+                      .type = sh2::frs_type::GYRO_INTEGRATED_RV_CONFIG,
                       .length_words = 7},
                   out),
-              pico_sh2::FRS_WRITE_REQUEST_SIZE);
+              sh2::FRS_WRITE_REQUEST_SIZE);
 
-    EXPECT_EQ(out[0], pico_sh2::FRS_WRITE_REQUEST_REPORT);
+    EXPECT_EQ(out[0], sh2::FRS_WRITE_REQUEST_REPORT);
     EXPECT_EQ(out[1], 0x00);
     EXPECT_EQ(out[2], 7);  // length words, little-endian
     EXPECT_EQ(out[3], 0x00);
@@ -176,23 +175,23 @@ TEST(Frs, WriteRequestCarriesTypeAndLength) {
 
 // A zero-length write erases a record and must encode without rejection.
 TEST(Frs, WriteRequestOfZeroWordsErasesTheRecord) {
-    std::array<std::uint8_t, pico_sh2::FRS_WRITE_REQUEST_SIZE> out{};
-    pico_sh2::serialize_frs_write_request(
-        pico_sh2::FrsWriteRequest{
-            .type = pico_sh2::frs_type::DYNAMIC_CALIBRATION, .length_words = 0},
+    std::array<std::uint8_t, sh2::FRS_WRITE_REQUEST_SIZE> out{};
+    sh2::serialize_frs_write_request(
+        sh2::FrsWriteRequest{.type = sh2::frs_type::DYNAMIC_CALIBRATION,
+                             .length_words = 0},
         out);
     EXPECT_EQ(out[2], 0x00);
     EXPECT_EQ(out[3], 0x00);
 }
 
 TEST(Frs, WriteDataCarriesTwoWordsAtTheirOffset) {
-    std::array<std::uint8_t, pico_sh2::FRS_WRITE_DATA_SIZE> out{};
-    const std::array<std::uint32_t, pico_sh2::FRS_WORDS_PER_REPORT> words{
+    std::array<std::uint8_t, sh2::FRS_WRITE_DATA_SIZE> out{};
+    const std::array<std::uint32_t, sh2::FRS_WORDS_PER_REPORT> words{
         0x01020304, 0x05060708};
-    EXPECT_EQ(pico_sh2::serialize_frs_write_data(4, words, out),
-              pico_sh2::FRS_WRITE_DATA_SIZE);
+    EXPECT_EQ(sh2::serialize_frs_write_data(4, words, out),
+              sh2::FRS_WRITE_DATA_SIZE);
 
-    EXPECT_EQ(out[0], pico_sh2::FRS_WRITE_DATA_REPORT);
+    EXPECT_EQ(out[0], sh2::FRS_WRITE_DATA_REPORT);
     EXPECT_EQ(out[2], 4);  // word offset, little-endian
     EXPECT_EQ(out[3], 0x00);
     EXPECT_EQ(out[4], 0x04);  // word0 little-endian
@@ -205,10 +204,10 @@ TEST(Frs, WriteDataCarriesTwoWordsAtTheirOffset) {
 // independently of the constants under test (1000-3625 §6.3.7, Figure 39).
 TEST(Frs, ReadResponseStatusAndLengthShareAByte) {
     constexpr std::uint8_t LENGTH_2_STATUS_3 = 0x23;
-    EXPECT_EQ(LENGTH_2_STATUS_3 & pico_sh2::FRS_READ_STATUS_MASK, 3U);
+    EXPECT_EQ(LENGTH_2_STATUS_3 & sh2::FRS_READ_STATUS_MASK, 3U);
     EXPECT_EQ((static_cast<unsigned>(LENGTH_2_STATUS_3) >>
-               pico_sh2::FRS_READ_DATA_LEN_SHIFT) &
-                  pico_sh2::FRS_READ_STATUS_MASK,
+               sh2::FRS_READ_DATA_LEN_SHIFT) &
+                  sh2::FRS_READ_STATUS_MASK,
               2U);
 }
 
@@ -216,13 +215,10 @@ TEST(Frs, ReadResponseStatusAndLengthShareAByte) {
 
 // Flush Completed yields its sensor ID, or no value if too short (SR-6).
 TEST(Flush, CompletedNamesItsSensorOrNothing) {
-    static_assert(std::is_same_v<decltype(pico_sh2::parse_flush_completed({})),
+    static_assert(std::is_same_v<decltype(sh2::parse_flush_completed({})),
                                  std::optional<SensorId>>);
-    const std::array<std::uint8_t, 2> whole{pico_sh2::FLUSH_COMPLETED_REPORT,
-                                            0x05};
-    EXPECT_EQ(pico_sh2::parse_flush_completed(whole),
-              SensorId::ROTATION_VECTOR);
-    const std::array<std::uint8_t, 1> truncated{
-        pico_sh2::FLUSH_COMPLETED_REPORT};
-    EXPECT_FALSE(pico_sh2::parse_flush_completed(truncated).has_value());
+    const std::array<std::uint8_t, 2> whole{sh2::FLUSH_COMPLETED_REPORT, 0x05};
+    EXPECT_EQ(sh2::parse_flush_completed(whole), SensorId::ROTATION_VECTOR);
+    const std::array<std::uint8_t, 1> truncated{sh2::FLUSH_COMPLETED_REPORT};
+    EXPECT_FALSE(sh2::parse_flush_completed(truncated).has_value());
 }

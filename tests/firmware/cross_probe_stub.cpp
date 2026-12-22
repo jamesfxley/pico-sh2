@@ -4,7 +4,7 @@
 // without link-time warnings or C++ declarations of C library names.
 #include <cerrno>
 
-extern "C" int pico_sh2_probe_unsupported() {
+extern "C" int sh2_probe_unsupported() {
     errno = ENOSYS;
     return -1;
 }

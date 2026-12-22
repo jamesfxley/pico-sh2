@@ -9,14 +9,14 @@
 #include <utility>
 #include <vector>
 
-#include "pico_sh2/sh2/command.hpp"
-#include "pico_sh2/sh2/frs.hpp"
-#include "pico_sh2/sh2/hal_transport.hpp"
-#include "pico_sh2/sh2/session.hpp"
-#include "pico_sh2/sh2/session_timing.hpp"
-#include "pico_sh2/shtp/channels.hpp"
-#include "pico_sh2/testing/frame_builder.hpp"
-#include "pico_sh2/util/result.hpp"
+#include "sh2/sh2/command.hpp"
+#include "sh2/sh2/frs.hpp"
+#include "sh2/sh2/hal_transport.hpp"
+#include "sh2/sh2/session.hpp"
+#include "sh2/sh2/session_timing.hpp"
+#include "sh2/shtp/channels.hpp"
+#include "sh2/testing/frame_builder.hpp"
+#include "sh2/util/result.hpp"
 
 // Arbitrary hub transfers driven with a ticking clock must terminate without
 // out-of-bounds access (checked by ASan/UBSan).
@@ -26,7 +26,7 @@ namespace {
 // Reads length-prefixed fuzz transfers; each pump tick advances the clock.
 // final: the public non-virtual destructor is safe only while nothing derives
 // from this class.
-class FuzzHal final : public pico_sh2::IHalTransport {
+class FuzzHal final : public sh2::IHalTransport {
    public:
     FuzzHal(const std::uint8_t* data, std::size_t size)
         : data_(data), size_(size) {}
@@ -51,32 +51,32 @@ class FuzzHal final : public pico_sh2::IHalTransport {
         return pos_ < size_;
     }
 
-    pico_sh2::Result<pico_sh2::ReceivedTransfer> read_transfer(
+    sh2::Result<sh2::ReceivedTransfer> read_transfer(
         std::span<std::uint8_t> dst) override {
         if (prelude_pos_ < prelude_.size()) {
             if (!prelude_pending()) {
-                return pico_sh2::Sh2Error::NOT_READY;
+                return sh2::Sh2Error::NOT_READY;
             }
             const std::vector<std::uint8_t>& next = prelude_[prelude_pos_++];
             const std::size_t length = std::min(next.size(), dst.size());
             std::copy_n(next.data(), length, dst.data());
-            return pico_sh2::ReceivedTransfer{.length = length,
-                                              .intn_edge_us = now_};
+            return sh2::ReceivedTransfer{.length = length,
+                                         .intn_edge_us = now_};
         }
         if (pos_ >= size_) {
-            return pico_sh2::Sh2Error::NOT_READY;
+            return sh2::Sh2Error::NOT_READY;
         }
         std::size_t want = data_[pos_++];
         want = std::min(want, dst.size());
         want = std::min(want, size_ - pos_);
         std::copy_n(data_ + pos_, want, dst.data());
         pos_ += want;
-        return pico_sh2::ReceivedTransfer{.length = want, .intn_edge_us = now_};
+        return sh2::ReceivedTransfer{.length = want, .intn_edge_us = now_};
     }
 
-    pico_sh2::Result<void> write_transfer(
+    sh2::Result<void> write_transfer(
         std::span<const std::uint8_t> /*frame*/) override {
-        return pico_sh2::Result<void>{};
+        return sh2::Result<void>{};
     }
 
     std::uint64_t now_us() override { return now_; }
@@ -116,14 +116,12 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data,
     FuzzHal hal(data + 1, size - 1);
     if (start_ready) {
         hal.set_prelude(
-            {pico_sh2::testing::frame(0, 0, pico_sh2::testing::advertisement()),
-             pico_sh2::testing::frame(1, 0,
-                                      pico_sh2::testing::reset_complete()),
-             pico_sh2::testing::frame(
-                 2, 0, pico_sh2::testing::initialize_response(0))});
+            {sh2::testing::frame(0, 0, sh2::testing::advertisement()),
+             sh2::testing::frame(1, 0, sh2::testing::reset_complete()),
+             sh2::testing::frame(2, 0, sh2::testing::initialize_response(0))});
     }
     // A consumer must supply timing; seeds also expose pre-advertisement paths.
-    constexpr pico_sh2::SessionTiming TIMING{
+    constexpr sh2::SessionTiming TIMING{
         .reset_hold_us = 2'000,
         .boot_delay_us = 100'000,
         .advertisement_timeout_us = 200'000,
@@ -132,13 +130,13 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data,
         .command_timeout_us = 500'000,
         .frs_timeout_us = 500'000,
     };
-    pico_sh2::shtp::ChannelMap channels;
-    channels.seed(pico_sh2::shtp::ChannelRole::DEVICE, 1);
-    channels.seed(pico_sh2::shtp::ChannelRole::CONTROL, 2);
-    channels.seed(pico_sh2::shtp::ChannelRole::INPUT_NORMAL, 3);
-    channels.seed(pico_sh2::shtp::ChannelRole::INPUT_WAKE, 4);
-    channels.seed(pico_sh2::shtp::ChannelRole::INPUT_GYRO_RV, 5);
-    pico_sh2::Session session(hal, TIMING, channels);
+    sh2::shtp::ChannelMap channels;
+    channels.seed(sh2::shtp::ChannelRole::DEVICE, 1);
+    channels.seed(sh2::shtp::ChannelRole::CONTROL, 2);
+    channels.seed(sh2::shtp::ChannelRole::INPUT_NORMAL, 3);
+    channels.seed(sh2::shtp::ChannelRole::INPUT_WAKE, 4);
+    channels.seed(sh2::shtp::ChannelRole::INPUT_GYRO_RV, 5);
+    sh2::Session session(hal, TIMING, channels);
     session.begin();
 
     // Pumping advances the clock so deadlines fire; faults restart startup.
@@ -150,15 +148,14 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data,
         if (session.ready()) {
             if (!session.frs_busy()) {
                 if ((frs_operations++ & 1U) == 0) {
-                    (void)session.frs_read(
-                        pico_sh2::frs_type::SYSTEM_ORIENTATION);
+                    (void)session.frs_read(sh2::frs_type::SYSTEM_ORIENTATION);
                 } else {
-                    (void)session.frs_write(
-                        pico_sh2::frs_type::SYSTEM_ORIENTATION, RECORD);
+                    (void)session.frs_write(sh2::frs_type::SYSTEM_ORIENTATION,
+                                            RECORD);
                 }
             }
             if (!session.command_pending()) {
-                (void)session.send_command(pico_sh2::command::COUNTER);
+                (void)session.send_command(sh2::command::COUNTER);
             }
         }
         session.service();

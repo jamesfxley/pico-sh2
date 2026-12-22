@@ -33,7 +33,7 @@
       ]
     }
   },
-  "name": "pico-sh2",
+  "name": "sh2",
   "build": {
     "dockerfile": "Dockerfile",
     "context": ".."

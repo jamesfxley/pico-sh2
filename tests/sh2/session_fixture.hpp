@@ -13,25 +13,25 @@
 #include <string>
 #include <vector>
 
-#include "pico_sh2/reports/sensor_event.hpp"
-#include "pico_sh2/sh2/command.hpp"
-#include "pico_sh2/sh2/feature.hpp"
-#include "pico_sh2/sh2/session.hpp"
-#include "pico_sh2/sh2/session_timing.hpp"
-#include "pico_sh2/sh2/startup_phase.hpp"
-#include "pico_sh2/testing/fake_hub.hpp"
-#include "pico_sh2/testing/frame_builder.hpp"
-#include "pico_sh2/util/result.hpp"
+#include "sh2/reports/sensor_event.hpp"
+#include "sh2/sh2/command.hpp"
+#include "sh2/sh2/feature.hpp"
+#include "sh2/sh2/session.hpp"
+#include "sh2/sh2/session_timing.hpp"
+#include "sh2/sh2/startup_phase.hpp"
+#include "sh2/testing/fake_hub.hpp"
+#include "sh2/testing/frame_builder.hpp"
+#include "sh2/util/result.hpp"
 
-namespace pico_sh2::sh2_test {
+namespace sh2::sh2_test {
 
 // This header imports only helpers it uses. Suites name the rest in their
 // defining namespace so a moved helper fails to compile instead of resolving
 // through a re-export here.
 // Using-declarations avoid google-build-using-namespace suppressions against
 // the C++ suppression ceiling in docs/deviation-budget.txt.
-using pico_sh2::testing::FakeHub;
-using pico_sh2::testing::seeded_channels;
+using sh2::testing::FakeHub;
+using sh2::testing::seeded_channels;
 
 struct EventCapture {
     std::vector<reports::SensorEvent> events;
@@ -138,11 +138,11 @@ struct Visited {
 
 inline std::vector<Visited> visit_all(const SessionCounters& counters) {
     std::vector<Visited> seen;
-    pico_sh2::for_each_counter(
-        counters, [&seen](const char* name, const char* description,
-                          std::uint32_t value) {
-            seen.push_back({name, description, value});
-        });
+    sh2::for_each_counter(counters,
+                          [&seen](const char* name, const char* description,
+                                  std::uint32_t value) {
+                              seen.push_back({name, description, value});
+                          });
     return seen;
 }
 
@@ -161,4 +161,4 @@ inline std::vector<std::string> moved(const SessionCounters& before,
     return names;
 }
 
-}  // namespace pico_sh2::sh2_test
+}  // namespace sh2::sh2_test

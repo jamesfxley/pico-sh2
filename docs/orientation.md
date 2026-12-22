@@ -1,4 +1,4 @@
-# pico-sh2
+# sh2
 
 This guide maps the modules, build configurations and local invariants for
 maintainers. [The README](../README.md) introduces the library;
@@ -39,18 +39,18 @@ the CI runner and the development container install the compiler.
 and the compiler's system include directories for clang-tidy.
 
 - `HOUSE_MATRIX_PROFILE=large` selects the larger profile across build trees,
-  as in CI. `-DPICO_SH2_PROFILE=large` selects it for a CMake build.
-  `-DPICO_SH2_PROFILE_HEADER=<absolute path>` names a custom header defining a
-  profile type and `PICO_SH2_ACTIVE_PROFILE`. The capacity ranges are specified
+  as in CI. `-DSH2_PROFILE=large` selects it for a CMake build.
+  `-DSH2_PROFILE_HEADER=<absolute path>` names a custom header defining a
+  profile type and `SH2_ACTIVE_PROFILE`. The capacity ranges are specified
   in [the specification](technical-specification.md).
   Consumer cases `default`, `large` and `custom` install and run each profile.
   `refused` checks an invalid profile's build failure; `conflict` checks a
   conflicting selection's configure failure. Their headers are in
   `tests/consumer/profiles/`, and `house.toml` declares the cases.
 - `HOUSE_MATRIX_SANITIZE=address` or `thread` enables the host-only
-  `sanitize` tree through `PICO_SH2_SANITIZE`.
-- The `fuzz` tree uses the pinned Clang to build `pico_sh2_shtp_fuzz`,
-  `pico_sh2_report_fuzz` and `pico_sh2_session_fuzz`. CTest runs each for 100000
+  `sanitize` tree through `SH2_SANITIZE`.
+- The `fuzz` tree uses the pinned Clang to build `sh2_shtp_fuzz`,
+  `sh2_report_fuzz` and `sh2_session_fuzz`. CTest runs each for 100000
   inputs from `tests/<module>/corpus/<name>/`. Longer runs are exploratory.
 - Tests mirror `src/` under `tests/<module>/`, keeping installable code separate
   from tests (CXX-13.2). The analyser overlays are described below.
@@ -71,9 +71,9 @@ and the compiler's system include directories for clang-tidy.
 - `docs/`: specification, architecture and usage, routed by
   [docs/README.md](README.md).
 
-The public aggregate target is `pico_sh2::core`. Public module targets are
-`pico_sh2::util`, `pico_sh2::shtp`, `pico_sh2::reports` and `pico_sh2::sh2`;
-`pico_sh2::testing` is available only on hosts. The `pico_sh2::strict` target is
+The public aggregate target is `sh2::core`. Public module targets are
+`sh2::util`, `sh2::shtp`, `sh2::reports` and `sh2::sh2`;
+`sh2::testing` is available only on hosts. The `sh2::strict` target is
 installed because the library targets name it in their link interface; it is
 not a supported consumer API.
 
@@ -86,7 +86,7 @@ Shared rules start at the pinned
 
 ### Repo specifics
 
-- Every compiled source is owned, so `pico_sh2_strict` applies `-Werror` to
+- Every compiled source is owned, so `sh2_strict` applies `-Werror` to
   all of them, in the host and the cross trees. Strict targets select only C++.
 - `house_cxx_enable_sanitizers` must precede `house_cxx_enable_gtest`.
   Directory compile options reach only targets created later; reversing the
@@ -99,7 +99,7 @@ Shared rules start at the pinned
   [docs/README.md](README.md#the-protocol-manuals). Never confirm behaviour
   against another implementation. The cited CEVA vendor driver can resolve
   omissions in the manuals.
-- The profile is a `PUBLIC` definition on `pico_sh2_sh2`. It must reach every
+- The profile is a `PUBLIC` definition on `sh2_sh2`. It must reach every
   consumer including `profile.hpp`; a directory definition leaves external
   consumers with the wrong layout. The `large` consumer case checks
   propagation. Run `python3 dev.py gate consumer` after changing it. The

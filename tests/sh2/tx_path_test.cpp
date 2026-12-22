@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-#include "pico_sh2/sh2/detail/tx_path.hpp"
+#include "sh2/sh2/detail/tx_path.hpp"
 
 #include <gtest/gtest.h>
 
@@ -9,32 +9,32 @@
 #include <span>
 #include <vector>
 
-#include "pico_sh2/sh2/hal_transport.hpp"
-#include "pico_sh2/sh2/profile.hpp"
-#include "pico_sh2/shtp/channels.hpp"
-#include "pico_sh2/shtp/engine.hpp"
-#include "pico_sh2/testing/fake_hub.hpp"
-#include "pico_sh2/util/result.hpp"
+#include "sh2/sh2/hal_transport.hpp"
+#include "sh2/sh2/profile.hpp"
+#include "sh2/shtp/channels.hpp"
+#include "sh2/shtp/engine.hpp"
+#include "sh2/testing/fake_hub.hpp"
+#include "sh2/util/result.hpp"
 
 namespace {
 
-using pico_sh2::ActiveProfile;
-using pico_sh2::Sh2Error;
-using pico_sh2::detail::TxPath;
+using sh2::ActiveProfile;
+using sh2::Sh2Error;
+using sh2::detail::TxPath;
 
 // Models a HAL that returns BUSY on writes while input is pending (AR-3).
 // final: the public non-virtual destructor is safe only while nothing derives
 // from this class.
-class DuplexHub final : public pico_sh2::IHalTransport {
+class DuplexHub final : public sh2::IHalTransport {
    public:
     bool data_ready() override { return hub_.data_ready(); }
 
-    pico_sh2::Result<pico_sh2::ReceivedTransfer> read_transfer(
+    sh2::Result<sh2::ReceivedTransfer> read_transfer(
         std::span<std::uint8_t> dst) override {
         return hub_.read_transfer(dst);
     }
 
-    pico_sh2::Result<void> write_transfer(
+    sh2::Result<void> write_transfer(
         std::span<const std::uint8_t> frame) override {
         if (hub_.data_ready()) {
             return Sh2Error::BUSY;
@@ -54,23 +54,23 @@ class DuplexHub final : public pico_sh2::IHalTransport {
     [[nodiscard]] const auto& writes() const { return hub_.writes(); }
 
    private:
-    pico_sh2::testing::FakeHub hub_;
+    sh2::testing::FakeHub hub_;
 };
 
 // FakeHub keeps only successful writes; this seam also keeps refused ones
 // so a retry can be compared with its attempt (NR-7).
 // final: the public non-virtual destructor is safe only while nothing
 // derives from this class.
-class CapturingHub final : public pico_sh2::IHalTransport {
+class CapturingHub final : public sh2::IHalTransport {
    public:
     bool data_ready() override { return hub_.data_ready(); }
 
-    pico_sh2::Result<pico_sh2::ReceivedTransfer> read_transfer(
+    sh2::Result<sh2::ReceivedTransfer> read_transfer(
         std::span<std::uint8_t> dst) override {
         return hub_.read_transfer(dst);
     }
 
-    pico_sh2::Result<void> write_transfer(
+    sh2::Result<void> write_transfer(
         std::span<const std::uint8_t> frame) override {
         attempts_.emplace_back(frame.begin(), frame.end());
         if (refuse_next_) {
@@ -89,7 +89,7 @@ class CapturingHub final : public pico_sh2::IHalTransport {
     [[nodiscard]] const auto& attempts() const { return attempts_; }
 
    private:
-    pico_sh2::testing::FakeHub hub_;
+    sh2::testing::FakeHub hub_;
     std::vector<std::vector<std::uint8_t>> attempts_;
     bool refuse_next_ = false;
 };
@@ -99,7 +99,7 @@ TEST(TxPath, ARefusedWriteRetriesTheSameBytesAndSequence) {
     TxPath path;
     CapturingHub hub;
     std::array<std::uint8_t, 64> buffer{};
-    pico_sh2::shtp::ShtpEngine engine(buffer);
+    sh2::shtp::ShtpEngine engine(buffer);
     const std::array<std::uint8_t, 1> first_payload{0xA1};
     const std::array<std::uint8_t, 1> second_payload{0xB2};
     ASSERT_TRUE(path.enqueue(2, first_payload).ok());
@@ -131,7 +131,7 @@ TEST(TxPath, DiscardedFrameIsReframedWithSequenceZero) {
     TxPath path;
     CapturingHub hub;
     std::array<std::uint8_t, 64> buffer{};
-    pico_sh2::shtp::ShtpEngine engine(buffer);
+    sh2::shtp::ShtpEngine engine(buffer);
     const std::array<std::uint8_t, 1> first{0xC3};
     const std::array<std::uint8_t, 1> held{0xC4};
     ASSERT_TRUE(path.enqueue(2, first).ok());
@@ -160,7 +160,7 @@ TEST(TxPath, YieldsForDuplexInputBeforeWritingAgain) {
     TxPath path;
     DuplexHub hub;
     std::array<std::uint8_t, 64> buffer{};
-    pico_sh2::shtp::ShtpEngine engine(buffer);
+    sh2::shtp::ShtpEngine engine(buffer);
     const std::array<std::uint8_t, 1> payload{0x11};
     ASSERT_TRUE(path.enqueue(2, payload).ok());
     ASSERT_TRUE(path.enqueue(2, payload).ok());
@@ -236,7 +236,7 @@ TEST(TxPath, ResetClearsAHeldFrame) {
     TxPath path;
     CapturingHub hub;
     std::array<std::uint8_t, 64> buffer{};
-    pico_sh2::shtp::ShtpEngine engine(buffer);
+    sh2::shtp::ShtpEngine engine(buffer);
     const std::array<std::uint8_t, 1> first{0xD1};
     const std::array<std::uint8_t, 1> refused{0xD2};
     const std::array<std::uint8_t, 1> replacement{0xD3};
@@ -265,8 +265,7 @@ TEST(TxPath, AnUnboundRoleHasNowhereToGo) {
     TxPath path;
     const std::array<std::uint8_t, 1> payload{0x33};
 
-    const auto result =
-        path.enqueue(pico_sh2::shtp::ChannelRole::CONTROL, payload);
+    const auto result = path.enqueue(sh2::shtp::ChannelRole::CONTROL, payload);
 
     EXPECT_FALSE(result.ok());
     // A different failure from a full queue, and a different remedy.

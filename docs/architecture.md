@@ -1,4 +1,4 @@
-# pico-sh2 Architecture
+# sh2 Architecture
 
 This document describes the implementation and its design reasons. FRS means
 Flash Record System.
@@ -6,14 +6,14 @@ Flash Record System.
 
 ## Layers
 
-Each layer has a CMake target under `pico_sh2::` and can be tested without the
+Each layer has a CMake target under `sh2::` and can be tested without the
 layers above it:
 
 ```
         consumer (e.g. pico-bno085)
                   │  implements
                   ▼
-          IHalTransport  ── the only hardware interface (sh2/hal_transport.hpp)
+          IHalTransport  ── the only hardware interface (sh2/sh2/hal_transport.hpp)
                   │
    ┌──────────────┴───────────────┐
    │           Session            │  sh2/  — startup, feature control,
@@ -52,7 +52,7 @@ advertisement that supplies those lengths but does not interpret the reports.
 
 ## Inside Session
 
-`Session` coordinates five internal engines in `sh2/detail/`. Each owns its
+`Session` coordinates five internal engines in `sh2/sh2/detail/`. Each owns its
 state; startup, commands and FRS also own deadlines.
 
 | Engine | Owns |
@@ -71,7 +71,7 @@ both paths because the compiler cannot check that either list is complete.
 Q overrides describe the part and survive reset. Advertised lengths describe
 the hub's advertisement and are reseeded during recovery.
 Announcement ordering is documented in
-[`startup.hpp`](../src/sh2/include/pico_sh2/sh2/detail/startup.hpp).
+[`startup.hpp`](../src/sh2/include/sh2/sh2/detail/startup.hpp).
 
 ## Service model
 
@@ -97,7 +97,7 @@ bound `Callback`, so an unset sink needs only a null check and no allocation.
 
 ## Allocation
 
-The active profile in `sh2/profile.hpp` sizes fixed buffers. After `begin()`,
+The active profile in `sh2/sh2/profile.hpp` sizes fixed buffers. After `begin()`,
 there is no allocation in the protocol library. Capacity failures return errors
 or increment drop counters; no payload is silently truncated. The profile's
 ceiling bounds `sizeof(Session)`. Host-only `FakeHub` uses the heap.
@@ -124,7 +124,7 @@ a silent boot failure.
 
 ## Counters
 
-`sh2/session_counters.def` owns counter names and descriptions. It generates
+`sh2/sh2/session_counters.def` owns counter names and descriptions. It generates
 `SessionCounters` and `for_each_counter`. Iterating the generated visitor keeps
 labels and values aligned and includes added counters without changing
 reporters.

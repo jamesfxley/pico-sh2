@@ -10,40 +10,39 @@
 #include <span>
 #include <vector>
 
-#include "pico_sh2/reports/sensor_id.hpp"
-#include "pico_sh2/sh2/feature.hpp"
-#include "pico_sh2/sh2/frs.hpp"
-#include "pico_sh2/sh2/profile.hpp"
-#include "pico_sh2/sh2/session.hpp"
-#include "pico_sh2/sh2/session_timing.hpp"
-#include "pico_sh2/testing/fake_hub.hpp"
-#include "pico_sh2/testing/frame_builder.hpp"
-#include "pico_sh2/util/result.hpp"
 #include "session_fixture.hpp"
+#include "sh2/reports/sensor_id.hpp"
+#include "sh2/sh2/feature.hpp"
+#include "sh2/sh2/frs.hpp"
+#include "sh2/sh2/profile.hpp"
+#include "sh2/sh2/session.hpp"
+#include "sh2/sh2/session_timing.hpp"
+#include "sh2/testing/fake_hub.hpp"
+#include "sh2/testing/frame_builder.hpp"
+#include "sh2/util/result.hpp"
 
 namespace {
 
-using pico_sh2::sh2_test::drive_to_ready;
-using pico_sh2::sh2_test::FrsCapture;
-using pico_sh2::sh2_test::make_session;
-using pico_sh2::testing::FakeHub;
-using pico_sh2::testing::frame;
-using pico_sh2::testing::frs_read_response;
-using pico_sh2::testing::frs_write_response;
+using sh2::sh2_test::drive_to_ready;
+using sh2::sh2_test::FrsCapture;
+using sh2::sh2_test::make_session;
+using sh2::testing::FakeHub;
+using sh2::testing::frame;
+using sh2::testing::frs_read_response;
+using sh2::testing::frs_write_response;
 
-using pico_sh2::Session;
-using pico_sh2::Sh2Error;
+using sh2::Session;
+using sh2::Sh2Error;
 
 TEST(Session, FrsReadStreamsRecord) {
     FakeHub hub;
     Session session = make_session(hub);
     FrsCapture cap;
     session.set_frs_sink(
-        pico_sh2::Session::FrsSink::bind<FrsCapture, &FrsCapture::on_frs>(
-            &cap));
+        sh2::Session::FrsSink::bind<FrsCapture, &FrsCapture::on_frs>(&cap));
     drive_to_ready(hub, session);
 
-    ASSERT_TRUE(session.frs_read(pico_sh2::frs_type::SYSTEM_ORIENTATION).ok());
+    ASSERT_TRUE(session.frs_read(sh2::frs_type::SYSTEM_ORIENTATION).ok());
     EXPECT_TRUE(session.frs_busy());
     session.service();  // flush the 0xF4 read request
     ASSERT_EQ(hub.writes().size(), 1U);
@@ -53,19 +52,19 @@ TEST(Session, FrsReadStreamsRecord) {
     // the record-completed status.
     hub.queue_transfer(
         frame(2, 1,
-              frs_read_response(pico_sh2::frs_type::SYSTEM_ORIENTATION, 0, 2, 0,
+              frs_read_response(sh2::frs_type::SYSTEM_ORIENTATION, 0, 2, 0,
                                 0x11111111, 0x22222222)),
         0);
     hub.queue_transfer(
         frame(2, 2,
-              frs_read_response(pico_sh2::frs_type::SYSTEM_ORIENTATION, 3, 2, 2,
+              frs_read_response(sh2::frs_type::SYSTEM_ORIENTATION, 3, 2, 2,
                                 0x33333333, 0x44444444)),
         0);
     session.service();
 
     EXPECT_EQ(cap.calls, 1);
     EXPECT_EQ(cap.status, Sh2Error::NONE);
-    EXPECT_EQ(cap.type, pico_sh2::frs_type::SYSTEM_ORIENTATION);
+    EXPECT_EQ(cap.type, sh2::frs_type::SYSTEM_ORIENTATION);
     ASSERT_EQ(cap.words.size(), 4U);
     EXPECT_EQ(cap.words[0], 0x11111111U);
     EXPECT_EQ(cap.words[3], 0x44444444U);
@@ -79,8 +78,8 @@ struct Chainer {
     Session* session = nullptr;
     std::vector<std::uint32_t> before;
     std::vector<std::uint32_t> after;
-    pico_sh2::Result<void> chained;
-    pico_sh2::Result<void> written;
+    sh2::Result<void> chained;
+    sh2::Result<void> written;
     int calls = 0;
 
     void on_frs(Sh2Error /*status*/, std::uint16_t /*type*/,
@@ -90,10 +89,9 @@ struct Chainer {
             return;
         }
         before.assign(words.begin(), words.end());
-        chained = session->frs_read(pico_sh2::frs_type::SYSTEM_ORIENTATION);
+        chained = session->frs_read(sh2::frs_type::SYSTEM_ORIENTATION);
         const std::array<std::uint32_t, 1> record{1};
-        written =
-            session->frs_write(pico_sh2::frs_type::SYSTEM_ORIENTATION, record);
+        written = session->frs_write(sh2::frs_type::SYSTEM_ORIENTATION, record);
         after.assign(words.begin(), words.end());
     }
 };
@@ -107,11 +105,11 @@ TEST(Session, AReadChainedFromTheSinkLeavesTheRecordIntact) {
         Session::FrsSink::bind<Chainer, &Chainer::on_frs>(&chainer));
     drive_to_ready(hub, session);
 
-    ASSERT_TRUE(session.frs_read(pico_sh2::frs_type::SYSTEM_ORIENTATION).ok());
+    ASSERT_TRUE(session.frs_read(sh2::frs_type::SYSTEM_ORIENTATION).ok());
     session.service();
     hub.queue_transfer(
         frame(2, 1,
-              frs_read_response(pico_sh2::frs_type::SYSTEM_ORIENTATION, 3, 2, 0,
+              frs_read_response(sh2::frs_type::SYSTEM_ORIENTATION, 3, 2, 0,
                                 0x11111111, 0x22222222)),
         0);
     session.service();
@@ -143,12 +141,12 @@ struct RetryingSink {
         }
         // Fill the queue the held read would need.
         while (session
-                   ->set_feature(pico_sh2::FeatureConfig{
-                       .sensor = pico_sh2::reports::SensorId::ACCELEROMETER})
+                   ->set_feature(sh2::FeatureConfig{
+                       .sensor = sh2::reports::SensorId::ACCELEROMETER})
                    .ok()) {
         }
         const auto retried =
-            session->frs_read(pico_sh2::frs_type::SYSTEM_ORIENTATION);
+            session->frs_read(sh2::frs_type::SYSTEM_ORIENTATION);
         retries.push_back(retried.ok() ? Sh2Error::NONE : retried.error());
     }
 };
@@ -162,11 +160,11 @@ TEST(Session, ARetryOnAFailedReadDoesNotLoop) {
         Session::FrsSink::bind<RetryingSink, &RetryingSink::on_frs>(&sink));
     drive_to_ready(hub, session);
 
-    ASSERT_TRUE(session.frs_read(pico_sh2::frs_type::SYSTEM_ORIENTATION).ok());
+    ASSERT_TRUE(session.frs_read(sh2::frs_type::SYSTEM_ORIENTATION).ok());
     session.service();
     hub.queue_transfer(
         frame(2, 1,
-              frs_read_response(pico_sh2::frs_type::SYSTEM_ORIENTATION, 3, 2, 0,
+              frs_read_response(sh2::frs_type::SYSTEM_ORIENTATION, 3, 2, 0,
                                 0x11111111, 0x22222222)),
         0);
     session.service();
@@ -191,7 +189,7 @@ struct ChainThenRestart {
                 std::span<const std::uint32_t> /*words*/,
                 std::optional<std::uint8_t> /*device_status*/) {
         ++calls;
-        (void)session->frs_read(pico_sh2::frs_type::SYSTEM_ORIENTATION);
+        (void)session->frs_read(sh2::frs_type::SYSTEM_ORIENTATION);
         session->begin();
     }
 };
@@ -206,12 +204,12 @@ TEST(Session, ARestartFromTheSinkDropsTheChainedRead) {
             &sink));
     drive_to_ready(hub, session);
 
-    ASSERT_TRUE(session.frs_read(pico_sh2::frs_type::SYSTEM_ORIENTATION).ok());
+    ASSERT_TRUE(session.frs_read(sh2::frs_type::SYSTEM_ORIENTATION).ok());
     session.service();
     const std::size_t sent = hub.writes().size();
     hub.queue_transfer(
         frame(2, 1,
-              frs_read_response(pico_sh2::frs_type::SYSTEM_ORIENTATION, 3, 2, 0,
+              frs_read_response(sh2::frs_type::SYSTEM_ORIENTATION, 3, 2, 0,
                                 0x11111111, 0x22222222)),
         0);
     session.service();
@@ -229,22 +227,21 @@ TEST(Session, FrsReadCompletingWithAGapIsProtocol) {
     Session session = make_session(hub);
     FrsCapture cap;
     session.set_frs_sink(
-        pico_sh2::Session::FrsSink::bind<FrsCapture, &FrsCapture::on_frs>(
-            &cap));
+        sh2::Session::FrsSink::bind<FrsCapture, &FrsCapture::on_frs>(&cap));
     drive_to_ready(hub, session);
 
     // First read: a dense four-word record, whose words and coverage must not
     // carry into the next read.
-    ASSERT_TRUE(session.frs_read(pico_sh2::frs_type::SYSTEM_ORIENTATION).ok());
+    ASSERT_TRUE(session.frs_read(sh2::frs_type::SYSTEM_ORIENTATION).ok());
     session.service();
     hub.queue_transfer(
         frame(2, 1,
-              frs_read_response(pico_sh2::frs_type::SYSTEM_ORIENTATION, 0, 2, 0,
+              frs_read_response(sh2::frs_type::SYSTEM_ORIENTATION, 0, 2, 0,
                                 0x11111111, 0x22222222)),
         0);
     hub.queue_transfer(
         frame(2, 2,
-              frs_read_response(pico_sh2::frs_type::SYSTEM_ORIENTATION, 3, 2, 2,
+              frs_read_response(sh2::frs_type::SYSTEM_ORIENTATION, 3, 2, 2,
                                 0x33333333, 0x44444444)),
         0);
     session.service();
@@ -253,12 +250,12 @@ TEST(Session, FrsReadCompletingWithAGapIsProtocol) {
 
     // Second read: only the words at offset 2 are reported, leaving words 0-1
     // uncovered by this read.
-    ASSERT_TRUE(session.frs_read(pico_sh2::frs_type::DYNAMIC_CALIBRATION).ok());
+    ASSERT_TRUE(session.frs_read(sh2::frs_type::DYNAMIC_CALIBRATION).ok());
     session.service();
     hub.queue_transfer(
         frame(2, 3,
-              frs_read_response(pico_sh2::frs_type::DYNAMIC_CALIBRATION, 3, 2,
-                                2, 0xAAAAAAAA, 0xBBBBBBBB)),
+              frs_read_response(sh2::frs_type::DYNAMIC_CALIBRATION, 3, 2, 2,
+                                0xAAAAAAAA, 0xBBBBBBBB)),
         0);
     session.service();
 
@@ -273,8 +270,7 @@ TEST(Session, FrsReadUnrecognizedTypeIsUnsupported) {
     Session session = make_session(hub);
     FrsCapture cap;
     session.set_frs_sink(
-        pico_sh2::Session::FrsSink::bind<FrsCapture, &FrsCapture::on_frs>(
-            &cap));
+        sh2::Session::FrsSink::bind<FrsCapture, &FrsCapture::on_frs>(&cap));
     drive_to_ready(hub, session);
     ASSERT_TRUE(session.frs_read(0x9999).ok());
     session.service();
@@ -291,17 +287,16 @@ TEST(Session, FrsReadDeviceErrorSurfacesProtocol) {
     Session session = make_session(hub);
     FrsCapture cap;
     session.set_frs_sink(
-        pico_sh2::Session::FrsSink::bind<FrsCapture, &FrsCapture::on_frs>(
-            &cap));
+        sh2::Session::FrsSink::bind<FrsCapture, &FrsCapture::on_frs>(&cap));
     drive_to_ready(hub, session);
-    ASSERT_TRUE(session.frs_read(pico_sh2::frs_type::SYSTEM_ORIENTATION).ok());
+    ASSERT_TRUE(session.frs_read(sh2::frs_type::SYSTEM_ORIENTATION).ok());
     session.service();
 
     // Device error (8) ends the read (1000-3625 §6.3.7).
     hub.queue_transfer(
         frame(2, 1,
-              frs_read_response(pico_sh2::frs_type::SYSTEM_ORIENTATION, 8, 0, 0,
-                                0, 0)),
+              frs_read_response(sh2::frs_type::SYSTEM_ORIENTATION, 8, 0, 0, 0,
+                                0)),
         0);
     session.service();
     EXPECT_EQ(cap.status, Sh2Error::PROTOCOL);
@@ -318,17 +313,15 @@ TEST(Session, FrsReadDeprecatedOrReservedStatusSurfacesProtocol) {
         Session session = make_session(hub);
         FrsCapture cap;
         session.set_frs_sink(
-            pico_sh2::Session::FrsSink::bind<FrsCapture, &FrsCapture::on_frs>(
-                &cap));
+            sh2::Session::FrsSink::bind<FrsCapture, &FrsCapture::on_frs>(&cap));
         drive_to_ready(hub, session);
-        ASSERT_TRUE(
-            session.frs_read(pico_sh2::frs_type::SYSTEM_ORIENTATION).ok());
+        ASSERT_TRUE(session.frs_read(sh2::frs_type::SYSTEM_ORIENTATION).ok());
         session.service();
 
         hub.queue_transfer(
             frame(2, 1,
-                  frs_read_response(pico_sh2::frs_type::SYSTEM_ORIENTATION,
-                                    status, 1, 0, 0xAAAAAAAA, 0)),
+                  frs_read_response(sh2::frs_type::SYSTEM_ORIENTATION, status,
+                                    1, 0, 0xAAAAAAAA, 0)),
             0);
         session.service();
         EXPECT_EQ(cap.calls, 1) << "status " << int{status};
@@ -345,22 +338,21 @@ TEST(Session, FrsReadBusyEndsTheReadWithBusy) {
     Session session = make_session(hub);
     FrsCapture cap;
     session.set_frs_sink(
-        pico_sh2::Session::FrsSink::bind<FrsCapture, &FrsCapture::on_frs>(
-            &cap));
+        sh2::Session::FrsSink::bind<FrsCapture, &FrsCapture::on_frs>(&cap));
     drive_to_ready(hub, session);
-    ASSERT_TRUE(session.frs_read(pico_sh2::frs_type::SYSTEM_ORIENTATION).ok());
+    ASSERT_TRUE(session.frs_read(sh2::frs_type::SYSTEM_ORIENTATION).ok());
     session.service();
 
     hub.queue_transfer(
-        frame(2, 1,
-              frs_read_response(pico_sh2::frs_type::SYSTEM_ORIENTATION,
-                                pico_sh2::frs_read_status::BUSY, 1, 0,
-                                0xAAAAAAAA, 0)),
+        frame(
+            2, 1,
+            frs_read_response(sh2::frs_type::SYSTEM_ORIENTATION,
+                              sh2::frs_read_status::BUSY, 1, 0, 0xAAAAAAAA, 0)),
         0);
     session.service();
     EXPECT_EQ(cap.calls, 1);
     EXPECT_EQ(cap.status, Sh2Error::BUSY);
-    EXPECT_EQ(cap.device_status, pico_sh2::frs_read_status::BUSY);
+    EXPECT_EQ(cap.device_status, sh2::frs_read_status::BUSY);
     EXPECT_TRUE(cap.words.empty());
     EXPECT_FALSE(session.frs_busy());
 }
@@ -373,20 +365,19 @@ TEST(Session, FrsWriteBusyEndsTheWriteWithBusy) {
     Session session = make_session(hub);
     FrsCapture cap;
     session.set_frs_sink(
-        pico_sh2::Session::FrsSink::bind<FrsCapture, &FrsCapture::on_frs>(
-            &cap));
+        sh2::Session::FrsSink::bind<FrsCapture, &FrsCapture::on_frs>(&cap));
     drive_to_ready(hub, session);
     std::vector<std::uint32_t> record = {0xAAAA0000};
     ASSERT_TRUE(
-        session.frs_write(pico_sh2::frs_type::SYSTEM_ORIENTATION, record).ok());
+        session.frs_write(sh2::frs_type::SYSTEM_ORIENTATION, record).ok());
     session.service();
 
     hub.queue_transfer(
-        frame(2, 1, frs_write_response(pico_sh2::frs_write_status::BUSY)), 0);
+        frame(2, 1, frs_write_response(sh2::frs_write_status::BUSY)), 0);
     session.service();
     EXPECT_EQ(cap.calls, 1);
     EXPECT_EQ(cap.status, Sh2Error::BUSY);
-    EXPECT_EQ(cap.device_status, pico_sh2::frs_write_status::BUSY);
+    EXPECT_EQ(cap.device_status, sh2::frs_write_status::BUSY);
     EXPECT_FALSE(session.frs_busy());
 }
 
@@ -396,16 +387,15 @@ TEST(Session, FrsReadOfAnEmptyRecordCompletesWithNoWords) {
     Session session = make_session(hub);
     FrsCapture cap;
     session.set_frs_sink(
-        pico_sh2::Session::FrsSink::bind<FrsCapture, &FrsCapture::on_frs>(
-            &cap));
+        sh2::Session::FrsSink::bind<FrsCapture, &FrsCapture::on_frs>(&cap));
     drive_to_ready(hub, session);
-    ASSERT_TRUE(session.frs_read(pico_sh2::frs_type::SYSTEM_ORIENTATION).ok());
+    ASSERT_TRUE(session.frs_read(sh2::frs_type::SYSTEM_ORIENTATION).ok());
     session.service();
 
     hub.queue_transfer(
         frame(2, 1,
-              frs_read_response(pico_sh2::frs_type::SYSTEM_ORIENTATION, 5, 0, 0,
-                                0, 0)),
+              frs_read_response(sh2::frs_type::SYSTEM_ORIENTATION, 5, 0, 0, 0,
+                                0)),
         0);
     session.service();
     EXPECT_EQ(cap.calls, 1);
@@ -419,13 +409,12 @@ TEST(Session, FrsWriteRoundTrip) {
     Session session = make_session(hub);
     FrsCapture cap;
     session.set_frs_sink(
-        pico_sh2::Session::FrsSink::bind<FrsCapture, &FrsCapture::on_frs>(
-            &cap));
+        sh2::Session::FrsSink::bind<FrsCapture, &FrsCapture::on_frs>(&cap));
     drive_to_ready(hub, session);
 
     std::vector<std::uint32_t> record = {0xAAAA0000, 0xBBBB1111, 0xCCCC2222};
     ASSERT_TRUE(
-        session.frs_write(pico_sh2::frs_type::SYSTEM_ORIENTATION, record).ok());
+        session.frs_write(sh2::frs_type::SYSTEM_ORIENTATION, record).ok());
     session.service();  // flush the 0xF7 write request
     ASSERT_EQ(hub.writes().size(), 1U);
     EXPECT_EQ(hub.writes()[0].frame[4], 0xF7);
@@ -461,22 +450,19 @@ TEST(Session, FrsWriteFailureSurfacesTheDeviceStatus) {
     Session session = make_session(hub);
     FrsCapture cap;
     session.set_frs_sink(
-        pico_sh2::Session::FrsSink::bind<FrsCapture, &FrsCapture::on_frs>(
-            &cap));
+        sh2::Session::FrsSink::bind<FrsCapture, &FrsCapture::on_frs>(&cap));
     drive_to_ready(hub, session);
     std::vector<std::uint32_t> record = {0xAAAA0000};
     ASSERT_TRUE(
-        session.frs_write(pico_sh2::frs_type::SYSTEM_ORIENTATION, record).ok());
+        session.frs_write(sh2::frs_type::SYSTEM_ORIENTATION, record).ok());
     session.service();
 
     hub.queue_transfer(
-        frame(2, 1,
-              frs_write_response(pico_sh2::frs_write_status::MEMORY_FULL)),
-        0);
+        frame(2, 1, frs_write_response(sh2::frs_write_status::MEMORY_FULL)), 0);
     session.service();
     EXPECT_EQ(cap.calls, 1);
     EXPECT_EQ(cap.status, Sh2Error::PROTOCOL);
-    EXPECT_EQ(cap.device_status, pico_sh2::frs_write_status::MEMORY_FULL);
+    EXPECT_EQ(cap.device_status, sh2::frs_write_status::MEMORY_FULL);
     EXPECT_FALSE(session.frs_busy());
 }
 
@@ -487,30 +473,27 @@ TEST(Session, ARecordValidWriteWaitsForTheWriteToComplete) {
     Session session = make_session(hub);
     FrsCapture cap;
     session.set_frs_sink(
-        pico_sh2::Session::FrsSink::bind<FrsCapture, &FrsCapture::on_frs>(
-            &cap));
+        sh2::Session::FrsSink::bind<FrsCapture, &FrsCapture::on_frs>(&cap));
     drive_to_ready(hub, session);
     std::vector<std::uint32_t> record = {0xAAAA0000};
     ASSERT_TRUE(
-        session.frs_write(pico_sh2::frs_type::SYSTEM_ORIENTATION, record).ok());
+        session.frs_write(sh2::frs_type::SYSTEM_ORIENTATION, record).ok());
     session.service();
 
     hub.queue_transfer(
-        frame(2, 1,
-              frs_write_response(pico_sh2::frs_write_status::RECORD_VALID)),
+        frame(2, 1, frs_write_response(sh2::frs_write_status::RECORD_VALID)),
         0);
     session.service();
     EXPECT_EQ(cap.calls, 0);
     EXPECT_TRUE(session.frs_busy());
 
     hub.queue_transfer(
-        frame(2, 2,
-              frs_write_response(pico_sh2::frs_write_status::WRITE_COMPLETED)),
+        frame(2, 2, frs_write_response(sh2::frs_write_status::WRITE_COMPLETED)),
         0);
     session.service();
     EXPECT_EQ(cap.calls, 1);
     EXPECT_EQ(cap.status, Sh2Error::NONE);
-    EXPECT_EQ(cap.device_status, pico_sh2::frs_write_status::WRITE_COMPLETED);
+    EXPECT_EQ(cap.device_status, sh2::frs_write_status::WRITE_COMPLETED);
     EXPECT_FALSE(session.frs_busy());
 }
 
@@ -520,20 +503,18 @@ TEST(Session, ARecordValidWriteThatNeverCompletesTimesOut) {
     Session session = make_session(hub);
     FrsCapture cap;
     session.set_frs_sink(
-        pico_sh2::Session::FrsSink::bind<FrsCapture, &FrsCapture::on_frs>(
-            &cap));
+        sh2::Session::FrsSink::bind<FrsCapture, &FrsCapture::on_frs>(&cap));
     drive_to_ready(hub, session);
     std::vector<std::uint32_t> record = {0xAAAA0000};
     ASSERT_TRUE(
-        session.frs_write(pico_sh2::frs_type::SYSTEM_ORIENTATION, record).ok());
+        session.frs_write(sh2::frs_type::SYSTEM_ORIENTATION, record).ok());
     session.service();
 
     hub.queue_transfer(
-        frame(2, 1,
-              frs_write_response(pico_sh2::frs_write_status::RECORD_VALID)),
+        frame(2, 1, frs_write_response(sh2::frs_write_status::RECORD_VALID)),
         0);
     session.service();
-    hub.advance_time(pico_sh2::sh2_test::TEST_TRANSACTION_TIMEOUT_US + 1);
+    hub.advance_time(sh2::sh2_test::TEST_TRANSACTION_TIMEOUT_US + 1);
     session.service();
     EXPECT_EQ(cap.calls, 1);
     EXPECT_EQ(cap.status, Sh2Error::TIMEOUT);
@@ -546,22 +527,20 @@ TEST(Session, AWriteAnsweredRecordInvalidFails) {
     Session session = make_session(hub);
     FrsCapture cap;
     session.set_frs_sink(
-        pico_sh2::Session::FrsSink::bind<FrsCapture, &FrsCapture::on_frs>(
-            &cap));
+        sh2::Session::FrsSink::bind<FrsCapture, &FrsCapture::on_frs>(&cap));
     drive_to_ready(hub, session);
     std::vector<std::uint32_t> record = {0xAAAA0000};
     ASSERT_TRUE(
-        session.frs_write(pico_sh2::frs_type::SYSTEM_ORIENTATION, record).ok());
+        session.frs_write(sh2::frs_type::SYSTEM_ORIENTATION, record).ok());
     session.service();
 
     hub.queue_transfer(
-        frame(2, 1,
-              frs_write_response(pico_sh2::frs_write_status::RECORD_INVALID)),
+        frame(2, 1, frs_write_response(sh2::frs_write_status::RECORD_INVALID)),
         0);
     session.service();
     EXPECT_EQ(cap.calls, 1);
     EXPECT_EQ(cap.status, Sh2Error::PROTOCOL);
-    EXPECT_EQ(cap.device_status, pico_sh2::frs_write_status::RECORD_INVALID);
+    EXPECT_EQ(cap.device_status, sh2::frs_write_status::RECORD_INVALID);
     EXPECT_FALSE(session.frs_busy());
 }
 
@@ -571,20 +550,19 @@ TEST(Session, ACompletedFrsReadCarriesTheDeviceStatus) {
     Session session = make_session(hub);
     FrsCapture cap;
     session.set_frs_sink(
-        pico_sh2::Session::FrsSink::bind<FrsCapture, &FrsCapture::on_frs>(
-            &cap));
+        sh2::Session::FrsSink::bind<FrsCapture, &FrsCapture::on_frs>(&cap));
     drive_to_ready(hub, session);
-    ASSERT_TRUE(session.frs_read(pico_sh2::frs_type::SYSTEM_ORIENTATION).ok());
+    ASSERT_TRUE(session.frs_read(sh2::frs_type::SYSTEM_ORIENTATION).ok());
     session.service();
 
     hub.queue_transfer(
         frame(2, 1,
-              frs_read_response(pico_sh2::frs_type::SYSTEM_ORIENTATION, 3, 1, 0,
+              frs_read_response(sh2::frs_type::SYSTEM_ORIENTATION, 3, 1, 0,
                                 0x11111111, 0)),
         0);
     session.service();
     EXPECT_EQ(cap.status, Sh2Error::NONE);
-    EXPECT_EQ(cap.device_status, pico_sh2::frs_read_status::RECORD_COMPLETED);
+    EXPECT_EQ(cap.device_status, sh2::frs_read_status::RECORD_COMPLETED);
 }
 
 TEST(Session, AnFrsTimeoutCarriesNoDeviceStatus) {
@@ -592,10 +570,9 @@ TEST(Session, AnFrsTimeoutCarriesNoDeviceStatus) {
     Session session = make_session(hub);
     FrsCapture cap;
     session.set_frs_sink(
-        pico_sh2::Session::FrsSink::bind<FrsCapture, &FrsCapture::on_frs>(
-            &cap));
+        sh2::Session::FrsSink::bind<FrsCapture, &FrsCapture::on_frs>(&cap));
     drive_to_ready(hub, session);
-    ASSERT_TRUE(session.frs_read(pico_sh2::frs_type::SYSTEM_ORIENTATION).ok());
+    ASSERT_TRUE(session.frs_read(sh2::frs_type::SYSTEM_ORIENTATION).ok());
     session.service();
     hub.advance_time(500'001);
     session.service();
@@ -607,11 +584,11 @@ TEST(Session, FrsBusyRejectsSecondOperation) {
     FakeHub hub;
     Session session = make_session(hub);
     drive_to_ready(hub, session);
-    ASSERT_TRUE(session.frs_read(pico_sh2::frs_type::SYSTEM_ORIENTATION).ok());
+    ASSERT_TRUE(session.frs_read(sh2::frs_type::SYSTEM_ORIENTATION).ok());
     std::vector<std::uint32_t> empty;
-    EXPECT_EQ(session.frs_write(pico_sh2::frs_type::DYNAMIC_CALIBRATION, empty)
-                  .error(),
-              Sh2Error::BUSY);
+    EXPECT_EQ(
+        session.frs_write(sh2::frs_type::DYNAMIC_CALIBRATION, empty).error(),
+        Sh2Error::BUSY);
 }
 
 TEST(Session, FrsReadTimesOut) {
@@ -619,10 +596,9 @@ TEST(Session, FrsReadTimesOut) {
     Session session = make_session(hub);
     FrsCapture cap;
     session.set_frs_sink(
-        pico_sh2::Session::FrsSink::bind<FrsCapture, &FrsCapture::on_frs>(
-            &cap));
+        sh2::Session::FrsSink::bind<FrsCapture, &FrsCapture::on_frs>(&cap));
     drive_to_ready(hub, session);
-    ASSERT_TRUE(session.frs_read(pico_sh2::frs_type::SYSTEM_ORIENTATION).ok());
+    ASSERT_TRUE(session.frs_read(sh2::frs_type::SYSTEM_ORIENTATION).ok());
 
     hub.advance_time(500'001);  // past frs_timeout_us
     session.service();
@@ -637,11 +613,11 @@ TEST(Session, FrsReadTimesOut) {
 // The longest FRS timeout does not wrap for a read or a write (TR-1).
 TEST(Session, TheLongestFrsReadTimeoutDoesNotWrap) {
     FakeHub hub;
-    pico_sh2::SessionTiming timing = pico_sh2::sh2_test::test_timing();
+    sh2::SessionTiming timing = sh2::sh2_test::test_timing();
     timing.frs_timeout_us = std::numeric_limits<std::uint64_t>::max();
-    Session session{hub, timing, pico_sh2::testing::seeded_channels()};
+    Session session{hub, timing, sh2::testing::seeded_channels()};
     drive_to_ready(hub, session);
-    ASSERT_TRUE(session.frs_read(pico_sh2::frs_type::SYSTEM_ORIENTATION).ok());
+    ASSERT_TRUE(session.frs_read(sh2::frs_type::SYSTEM_ORIENTATION).ok());
     hub.advance_time(1);
     session.service();
     EXPECT_TRUE(session.frs_busy());
@@ -650,13 +626,13 @@ TEST(Session, TheLongestFrsReadTimeoutDoesNotWrap) {
 
 TEST(Session, TheLongestFrsWriteTimeoutDoesNotWrap) {
     FakeHub hub;
-    pico_sh2::SessionTiming timing = pico_sh2::sh2_test::test_timing();
+    sh2::SessionTiming timing = sh2::sh2_test::test_timing();
     timing.frs_timeout_us = std::numeric_limits<std::uint64_t>::max();
-    Session session{hub, timing, pico_sh2::testing::seeded_channels()};
+    Session session{hub, timing, sh2::testing::seeded_channels()};
     drive_to_ready(hub, session);
     std::vector<std::uint32_t> record = {0xAAAA0000};
     ASSERT_TRUE(
-        session.frs_write(pico_sh2::frs_type::SYSTEM_ORIENTATION, record).ok());
+        session.frs_write(sh2::frs_type::SYSTEM_ORIENTATION, record).ok());
     hub.advance_time(1);
     session.service();
     EXPECT_TRUE(session.frs_busy());
@@ -666,7 +642,7 @@ TEST(Session, TheLongestFrsWriteTimeoutDoesNotWrap) {
 TEST(Session, FrsRequestBeforeReadyIsNotReady) {
     FakeHub hub;
     Session session = make_session(hub);
-    EXPECT_EQ(session.frs_read(pico_sh2::frs_type::SYSTEM_ORIENTATION).error(),
+    EXPECT_EQ(session.frs_read(sh2::frs_type::SYSTEM_ORIENTATION).error(),
               Sh2Error::NOT_READY);
 }
 
@@ -677,16 +653,15 @@ TEST(Session, FrsReadLongerThanTheBufferEndsWithTableFull) {
     Session session = make_session(hub);
     FrsCapture cap;
     session.set_frs_sink(
-        pico_sh2::Session::FrsSink::bind<FrsCapture, &FrsCapture::on_frs>(
-            &cap));
+        sh2::Session::FrsSink::bind<FrsCapture, &FrsCapture::on_frs>(&cap));
     drive_to_ready(hub, session);
-    constexpr auto TYPE = pico_sh2::frs_type::SYSTEM_ORIENTATION;
+    constexpr auto TYPE = sh2::frs_type::SYSTEM_ORIENTATION;
     ASSERT_TRUE(session.frs_read(TYPE).ok());
     session.service();
 
     // The last word the buffer holds, then one past it.
     constexpr auto LAST =
-        static_cast<std::uint16_t>(pico_sh2::ActiveProfile::FRS_MAX_WORDS - 1);
+        static_cast<std::uint16_t>(sh2::ActiveProfile::FRS_MAX_WORDS - 1);
     hub.queue_transfer(frame(2, 1, frs_read_response(TYPE, 0, 1, LAST, 1, 0)),
                        0);
     hub.queue_transfer(
@@ -708,22 +683,21 @@ TEST(Session, AStrayResponseFromAnEarlierReadIsCountedNotApplied) {
     Session session = make_session(hub);
     FrsCapture cap;
     session.set_frs_sink(
-        pico_sh2::Session::FrsSink::bind<FrsCapture, &FrsCapture::on_frs>(
-            &cap));
+        sh2::Session::FrsSink::bind<FrsCapture, &FrsCapture::on_frs>(&cap));
     drive_to_ready(hub, session);
-    constexpr auto FIRST = pico_sh2::frs_type::SYSTEM_ORIENTATION;
-    constexpr auto SECOND = pico_sh2::frs_type::DYNAMIC_CALIBRATION;
+    constexpr auto FIRST = sh2::frs_type::SYSTEM_ORIENTATION;
+    constexpr auto SECOND = sh2::frs_type::DYNAMIC_CALIBRATION;
 
     // The first read times out while the hub is still answering it.
     ASSERT_TRUE(session.frs_read(FIRST).ok());
     session.service();
-    hub.advance_time(pico_sh2::sh2_test::TEST_TRANSACTION_TIMEOUT_US);
+    hub.advance_time(sh2::sh2_test::TEST_TRANSACTION_TIMEOUT_US);
     session.service();
     ASSERT_EQ(cap.calls, 1);
     ASSERT_EQ(cap.status, Sh2Error::TIMEOUT);
     // No tail arrives inside the hold, so it lapses and the second read runs;
     // the first read's tail then arrives late.
-    hub.advance_time(pico_sh2::sh2_test::TEST_TRANSACTION_TIMEOUT_US);
+    hub.advance_time(sh2::sh2_test::TEST_TRANSACTION_TIMEOUT_US);
     session.service();
 
     ASSERT_TRUE(session.frs_read(SECOND).ok());
@@ -753,17 +727,16 @@ TEST(Session, ARetryAfterATimeoutIsHeldUntilTheTailEnds) {
     Session session = make_session(hub);
     FrsCapture cap;
     session.set_frs_sink(
-        pico_sh2::Session::FrsSink::bind<FrsCapture, &FrsCapture::on_frs>(
-            &cap));
+        sh2::Session::FrsSink::bind<FrsCapture, &FrsCapture::on_frs>(&cap));
     drive_to_ready(hub, session);
-    constexpr auto TYPE = pico_sh2::frs_type::SYSTEM_ORIENTATION;
+    constexpr auto TYPE = sh2::frs_type::SYSTEM_ORIENTATION;
     ASSERT_TRUE(session.frs_read(TYPE).ok());
     session.service();
     hub.queue_transfer(
         frame(2, 1, frs_read_response(TYPE, 0, 2, 0, 0x11111111, 0x22222222)),
         0);
     session.service();
-    hub.advance_time(pico_sh2::sh2_test::TEST_TRANSACTION_TIMEOUT_US + 1);
+    hub.advance_time(sh2::sh2_test::TEST_TRANSACTION_TIMEOUT_US + 1);
     session.service();
     ASSERT_EQ(cap.status, Sh2Error::TIMEOUT);
 
@@ -797,12 +770,12 @@ TEST(Session, AnUnfinishedTailHoldsForOneTimeout) {
     FakeHub hub;
     Session session = make_session(hub);
     drive_to_ready(hub, session);
-    constexpr auto TYPE = pico_sh2::frs_type::SYSTEM_ORIENTATION;
+    constexpr auto TYPE = sh2::frs_type::SYSTEM_ORIENTATION;
     ASSERT_TRUE(session.frs_read(TYPE).ok());
-    hub.advance_time(pico_sh2::sh2_test::TEST_TRANSACTION_TIMEOUT_US + 1);
+    hub.advance_time(sh2::sh2_test::TEST_TRANSACTION_TIMEOUT_US + 1);
     session.service();
     EXPECT_TRUE(session.frs_busy());
-    hub.advance_time(pico_sh2::sh2_test::TEST_TRANSACTION_TIMEOUT_US - 1);
+    hub.advance_time(sh2::sh2_test::TEST_TRANSACTION_TIMEOUT_US - 1);
     session.service();
     EXPECT_TRUE(session.frs_busy());
     hub.advance_time(1);
@@ -816,11 +789,11 @@ TEST(Session, AHubResetEndsTheHold) {
     FakeHub hub;
     Session session = make_session(hub);
     drive_to_ready(hub, session);
-    ASSERT_TRUE(session.frs_read(pico_sh2::frs_type::SYSTEM_ORIENTATION).ok());
-    hub.advance_time(pico_sh2::sh2_test::TEST_TRANSACTION_TIMEOUT_US + 1);
+    ASSERT_TRUE(session.frs_read(sh2::frs_type::SYSTEM_ORIENTATION).ok());
+    hub.advance_time(sh2::sh2_test::TEST_TRANSACTION_TIMEOUT_US + 1);
     session.service();
     ASSERT_TRUE(session.frs_busy());
-    hub.queue_transfer(frame(0, 0, pico_sh2::testing::advertisement()), 0);
+    hub.queue_transfer(frame(0, 0, sh2::testing::advertisement()), 0);
     session.service();
     EXPECT_FALSE(session.frs_busy());
 }
@@ -829,8 +802,8 @@ TEST(Session, ABeginEndsTheHold) {
     FakeHub hub;
     Session session = make_session(hub);
     drive_to_ready(hub, session);
-    ASSERT_TRUE(session.frs_read(pico_sh2::frs_type::SYSTEM_ORIENTATION).ok());
-    hub.advance_time(pico_sh2::sh2_test::TEST_TRANSACTION_TIMEOUT_US + 1);
+    ASSERT_TRUE(session.frs_read(sh2::frs_type::SYSTEM_ORIENTATION).ok());
+    hub.advance_time(sh2::sh2_test::TEST_TRANSACTION_TIMEOUT_US + 1);
     session.service();
     ASSERT_TRUE(session.frs_busy());
     session.begin();
@@ -842,10 +815,10 @@ TEST(Session, OnlyTheHeldRecordsLastStatusEndsTheHold) {
     FakeHub hub;
     Session session = make_session(hub);
     drive_to_ready(hub, session);
-    constexpr auto TYPE = pico_sh2::frs_type::SYSTEM_ORIENTATION;
-    constexpr auto OTHER = pico_sh2::frs_type::DYNAMIC_CALIBRATION;
+    constexpr auto TYPE = sh2::frs_type::SYSTEM_ORIENTATION;
+    constexpr auto OTHER = sh2::frs_type::DYNAMIC_CALIBRATION;
     ASSERT_TRUE(session.frs_read(TYPE).ok());
-    hub.advance_time(pico_sh2::sh2_test::TEST_TRANSACTION_TIMEOUT_US + 1);
+    hub.advance_time(sh2::sh2_test::TEST_TRANSACTION_TIMEOUT_US + 1);
     session.service();
     ASSERT_TRUE(session.frs_busy());
     const std::uint32_t stray = session.counters().frs_stray_responses;
@@ -871,21 +844,20 @@ TEST(Session, AWriteThatCannotBeFedIsHeld) {
     Session session = make_session(hub);
     FrsCapture cap;
     session.set_frs_sink(
-        pico_sh2::Session::FrsSink::bind<FrsCapture, &FrsCapture::on_frs>(
-            &cap));
+        sh2::Session::FrsSink::bind<FrsCapture, &FrsCapture::on_frs>(&cap));
     drive_to_ready(hub, session);
     std::vector<std::uint32_t> record = {1, 2, 3, 4};
     ASSERT_TRUE(
-        session.frs_write(pico_sh2::frs_type::SYSTEM_ORIENTATION, record).ok());
+        session.frs_write(sh2::frs_type::SYSTEM_ORIENTATION, record).ok());
     session.service();  // the write request goes out
     // Fill the outbound queue without servicing, so nothing flushes it.
-    while (session.get_feature(pico_sh2::reports::SensorId::GRAVITY).ok()) {
+    while (session.get_feature(sh2::reports::SensorId::GRAVITY).ok()) {
     }
     hub.queue_transfer(frame(2, 1, frs_write_response(4)), 0);  // ready
     session.service();
     EXPECT_EQ(cap.status, Sh2Error::QUEUE_FULL);
     EXPECT_TRUE(session.frs_busy());
-    EXPECT_EQ(session.frs_read(pico_sh2::frs_type::SYSTEM_ORIENTATION).error(),
+    EXPECT_EQ(session.frs_read(sh2::frs_type::SYSTEM_ORIENTATION).error(),
               Sh2Error::BUSY);
 }
 
@@ -894,9 +866,9 @@ TEST(Session, ATableFullReadHoldsBehindItsTail) {
     FakeHub hub;
     Session session = make_session(hub);
     drive_to_ready(hub, session);
-    constexpr auto TYPE = pico_sh2::frs_type::SYSTEM_ORIENTATION;
+    constexpr auto TYPE = sh2::frs_type::SYSTEM_ORIENTATION;
     constexpr auto PAST =
-        static_cast<std::uint16_t>(pico_sh2::ActiveProfile::FRS_MAX_WORDS);
+        static_cast<std::uint16_t>(sh2::ActiveProfile::FRS_MAX_WORDS);
     ASSERT_TRUE(session.frs_read(TYPE).ok());
     session.service();
     hub.queue_transfer(frame(2, 1, frs_read_response(TYPE, 0, 2, PAST, 1, 2)),
@@ -917,19 +889,17 @@ TEST(Session, ARecordValidStatusDoesNotEndAHeldWrite) {
     drive_to_ready(hub, session);
     std::vector<std::uint32_t> record = {0xAAAA0000};
     ASSERT_TRUE(
-        session.frs_write(pico_sh2::frs_type::SYSTEM_ORIENTATION, record).ok());
-    hub.advance_time(pico_sh2::sh2_test::TEST_TRANSACTION_TIMEOUT_US + 1);
+        session.frs_write(sh2::frs_type::SYSTEM_ORIENTATION, record).ok());
+    hub.advance_time(sh2::sh2_test::TEST_TRANSACTION_TIMEOUT_US + 1);
     session.service();
     EXPECT_TRUE(session.frs_busy());
     hub.queue_transfer(
-        frame(2, 1,
-              frs_write_response(pico_sh2::frs_write_status::RECORD_VALID)),
+        frame(2, 1, frs_write_response(sh2::frs_write_status::RECORD_VALID)),
         0);
     session.service();
     EXPECT_TRUE(session.frs_busy());
     hub.queue_transfer(
-        frame(2, 2,
-              frs_write_response(pico_sh2::frs_write_status::WRITE_COMPLETED)),
+        frame(2, 2, frs_write_response(sh2::frs_write_status::WRITE_COMPLETED)),
         0);
     session.service();
     EXPECT_FALSE(session.frs_busy());
@@ -943,8 +913,8 @@ TEST(Session, ATimedOutWriteHoldsUntilTheHubEndsIt) {
     drive_to_ready(hub, session);
     std::vector<std::uint32_t> record = {0xAAAA0000};
     ASSERT_TRUE(
-        session.frs_write(pico_sh2::frs_type::SYSTEM_ORIENTATION, record).ok());
-    hub.advance_time(pico_sh2::sh2_test::TEST_TRANSACTION_TIMEOUT_US + 1);
+        session.frs_write(sh2::frs_type::SYSTEM_ORIENTATION, record).ok());
+    hub.advance_time(sh2::sh2_test::TEST_TRANSACTION_TIMEOUT_US + 1);
     session.service();
     EXPECT_TRUE(session.frs_busy());
     const std::uint32_t stray = session.counters().frs_stray_responses;

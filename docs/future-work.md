@@ -32,7 +32,7 @@ Each command is additive within the existing API, so it is not breaking
 
 ### Affected repositories
 
-pico-sh2.
+sh2.
 
 ## FW-2 — Decoders beyond the core set
 
@@ -61,7 +61,7 @@ event variant is UNCONFIRMED.
 
 ### Affected repositories
 
-pico-sh2 would hold decoder additions and golden vectors. pico-bno085 would
+sh2 would hold decoder additions and golden vectors. pico-bno085 would
 supply bench captures; its partner entry, pico-bno085:FW-6, cites this one.
 
 ## FW-3 — UART-SHTP and UART-RVC transports
@@ -89,7 +89,7 @@ twice (EN-06.1).
 
 ### Affected repositories
 
-pico-sh2 owns the transport interface. pico-bno085 would implement the revised
+sh2 owns the transport interface. pico-bno085 would implement the revised
 interface; its partner entry, pico-bno085:FW-5, cites this one.
 
 ## FW-4 — Streaming reassembly
@@ -117,7 +117,7 @@ Reassembly is internal, so this is not breaking (EN-06.1).
 
 ### Affected repositories
 
-pico-sh2.
+sh2.
 
 ## FW-5 — Hub behaviour the CEVA manuals leave UNCONFIRMED
 
@@ -154,7 +154,7 @@ observation needs a compatibility assessment when behaviour changes.
 
 ### Affected repositories
 
-pico-sh2 owns the unresolved protocol questions. pico-bno085 hosts the bench;
+sh2 owns the unresolved protocol questions. pico-bno085 hosts the bench;
 its partner entry, pico-bno085:FW-2, cites this one.
 
 ## FW-6 — Binding check on a target
@@ -186,4 +186,4 @@ None. The change adds evidence and no API (EN-06.1).
 
 ### Affected repositories
 
-pico-sh2 owns AR-5. pico-bno085 hosts the case.
+sh2 owns AR-5. pico-bno085 hosts the case.

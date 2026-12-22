@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-#include "pico_sh2/testing/fake_hub.hpp"
+#include "sh2/testing/fake_hub.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -7,12 +7,12 @@
 #include <span>
 #include <vector>
 
-#include "pico_sh2/sh2/hal_transport.hpp"
-#include "pico_sh2/shtp/channels.hpp"
-#include "pico_sh2/testing/frame_builder.hpp"
-#include "pico_sh2/util/result.hpp"
+#include "sh2/sh2/hal_transport.hpp"
+#include "sh2/shtp/channels.hpp"
+#include "sh2/testing/frame_builder.hpp"
+#include "sh2/util/result.hpp"
 
-namespace pico_sh2::testing {
+namespace sh2::testing {
 
 void FakeHub::queue_idle_transfer(std::uint64_t intn_timestamp_us) {
     // Length zero is a null transfer (1000-3535 §2.3.1).
@@ -80,4 +80,4 @@ Result<void> FakeHub::write_transfer(std::span<const std::uint8_t> frame) {
     return Result<void>{};
 }
 
-}  // namespace pico_sh2::testing
+}  // namespace sh2::testing

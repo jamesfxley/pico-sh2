@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MIT
-#include "pico_sh2/shtp/advertisement.hpp"
+#include "sh2/shtp/advertisement.hpp"
 
 #include <cstddef>
 #include <cstdint>
 #include <span>
 
-#include "pico_sh2/util/result.hpp"
+#include "sh2/util/result.hpp"
 
-namespace pico_sh2::shtp {
+namespace sh2::shtp {
 namespace {
 
 // SHTP application's GUID (1000-3535 §5.2).
@@ -132,4 +132,4 @@ Result<std::size_t> parse_advertisement(std::span<const std::uint8_t> cargo,
     return pairs_applied;
 }
 
-}  // namespace pico_sh2::shtp
+}  // namespace sh2::shtp

@@ -1,4 +1,4 @@
-# Development container for pico-sh2: the Ubuntu release CI runs on, with the
+# Development container for sh2: the Ubuntu release CI runs on, with the
 # native tools that `python3 dev.py toolchain install --system` selects for
 # house.toml, and clangd for the editor. Python tools are prepared in the
 # workspace by `python3 dev.py toolchain install`. Nothing is published.

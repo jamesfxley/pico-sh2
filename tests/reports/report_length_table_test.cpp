@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: MIT
-#include "pico_sh2/reports/report_length_table.hpp"
+#include "sh2/reports/report_length_table.hpp"
 
 #include <gtest/gtest.h>
 
 #include <cstdint>
 
-#include "pico_sh2/util/result.hpp"
+#include "sh2/util/result.hpp"
 
 namespace {
 
-using pico_sh2::Sh2Error;
-using pico_sh2::reports::ReportLength;
-using pico_sh2::reports::ReportLengthTable;
+using sh2::Sh2Error;
+using sh2::reports::ReportLength;
+using sh2::reports::ReportLengthTable;
 
 TEST(ReportLengthTable, DefaultIsEmpty) {
     constexpr ReportLengthTable TABLE;

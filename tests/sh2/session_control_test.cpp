@@ -15,41 +15,41 @@
 #include <type_traits>
 #include <vector>
 
-#include "pico_sh2/reports/sensor_id.hpp"
-#include "pico_sh2/sh2/command.hpp"
-#include "pico_sh2/sh2/feature.hpp"
-#include "pico_sh2/sh2/frs.hpp"
-#include "pico_sh2/sh2/session.hpp"
-#include "pico_sh2/sh2/session_timing.hpp"
-#include "pico_sh2/sh2/startup_phase.hpp"
-#include "pico_sh2/shtp/channels.hpp"
-#include "pico_sh2/testing/fake_hub.hpp"
-#include "pico_sh2/testing/frame_builder.hpp"
-#include "pico_sh2/util/result.hpp"
 #include "session_fixture.hpp"
+#include "sh2/reports/sensor_id.hpp"
+#include "sh2/sh2/command.hpp"
+#include "sh2/sh2/feature.hpp"
+#include "sh2/sh2/frs.hpp"
+#include "sh2/sh2/session.hpp"
+#include "sh2/sh2/session_timing.hpp"
+#include "sh2/sh2/startup_phase.hpp"
+#include "sh2/shtp/channels.hpp"
+#include "sh2/testing/fake_hub.hpp"
+#include "sh2/testing/frame_builder.hpp"
+#include "sh2/util/result.hpp"
 
 namespace {
 
-using pico_sh2::sh2_test::advance_to_wait_advertisement;
-using pico_sh2::sh2_test::CommandCapture;
-using pico_sh2::sh2_test::DiagObserver;
-using pico_sh2::sh2_test::drive_to_ready;
-using pico_sh2::sh2_test::FeatureCapture;
-using pico_sh2::sh2_test::make_session;
-using pico_sh2::sh2_test::test_timing;
-using pico_sh2::testing::advertisement;
-using pico_sh2::testing::command_response;
-using pico_sh2::testing::control_channel;
-using pico_sh2::testing::device_channel;
-using pico_sh2::testing::FakeHub;
-using pico_sh2::testing::feature_response;
-using pico_sh2::testing::flush_completed;
-using pico_sh2::testing::frame;
-using pico_sh2::testing::initialize_response;
-using pico_sh2::testing::reset_complete;
+using sh2::sh2_test::advance_to_wait_advertisement;
+using sh2::sh2_test::CommandCapture;
+using sh2::sh2_test::DiagObserver;
+using sh2::sh2_test::drive_to_ready;
+using sh2::sh2_test::FeatureCapture;
+using sh2::sh2_test::make_session;
+using sh2::sh2_test::test_timing;
+using sh2::testing::advertisement;
+using sh2::testing::command_response;
+using sh2::testing::control_channel;
+using sh2::testing::device_channel;
+using sh2::testing::FakeHub;
+using sh2::testing::feature_response;
+using sh2::testing::flush_completed;
+using sh2::testing::frame;
+using sh2::testing::initialize_response;
+using sh2::testing::reset_complete;
 
-using pico_sh2::Session;
-using pico_sh2::Sh2Error;
+using sh2::Session;
+using sh2::Sh2Error;
 
 // Copying or moving would leave internal buffer views and callbacks
 // pointing into the original session.
@@ -67,8 +67,8 @@ TEST(Session, SetFeatureEmitsCargo) {
     Session session = make_session(hub);
     drive_to_ready(hub, session);
 
-    pico_sh2::FeatureConfig config;
-    config.sensor = pico_sh2::reports::SensorId::ROTATION_VECTOR;
+    sh2::FeatureConfig config;
+    config.sensor = sh2::reports::SensorId::ROTATION_VECTOR;
     config.report_interval_us = 10'000;
     ASSERT_TRUE(session.set_feature(config).ok());
     session.service();  // flush the queue
@@ -78,7 +78,7 @@ TEST(Session, SetFeatureEmitsCargo) {
     EXPECT_EQ(sent[2], 2);     // channel 2 (control)
     EXPECT_EQ(sent[4], 0xFD);  // Set Feature report ID
     EXPECT_EQ(sent[5], static_cast<std::uint8_t>(
-                           pico_sh2::reports::SensorId::ROTATION_VECTOR));
+                           sh2::reports::SensorId::ROTATION_VECTOR));
     EXPECT_EQ(session.counters().cargoes_out, 1U);
 }
 
@@ -88,7 +88,7 @@ TEST(Session, GetFeatureEmitsCargo) {
     Session session = make_session(hub);
     drive_to_ready(hub, session);
 
-    ASSERT_TRUE(session.get_feature(pico_sh2::reports::SensorId::GRAVITY).ok());
+    ASSERT_TRUE(session.get_feature(sh2::reports::SensorId::GRAVITY).ok());
     session.service();
 
     ASSERT_EQ(hub.writes().size(), 1U);
@@ -96,7 +96,7 @@ TEST(Session, GetFeatureEmitsCargo) {
     EXPECT_EQ(sent[2], 2);     // channel 2 (control)
     EXPECT_EQ(sent[4], 0xFE);  // Get Feature request
     EXPECT_EQ(sent[5],
-              static_cast<std::uint8_t>(pico_sh2::reports::SensorId::GRAVITY));
+              static_cast<std::uint8_t>(sh2::reports::SensorId::GRAVITY));
 }
 
 // A short Get Feature Response is a protocol error and reaches no sink (SR-8).
@@ -105,9 +105,8 @@ TEST(Session, AShortGetFeatureResponseIsNotDelivered) {
     Session session = make_session(hub);
     FeatureCapture cap;
     session.set_feature_sink(
-        pico_sh2::Session::FeatureSink::bind<FeatureCapture,
-                                             &FeatureCapture::on_feature>(
-            &cap));
+        sh2::Session::FeatureSink::bind<FeatureCapture,
+                                        &FeatureCapture::on_feature>(&cap));
     drive_to_ready(hub, session);
 
     std::vector<std::uint8_t> response = feature_response(0x05, 5'000);
@@ -123,11 +122,11 @@ TEST(Session, AShortGetFeatureResponseIsNotDelivered) {
 TEST(Session, RequestsBeforeReadyAreNotReady) {
     FakeHub hub;
     Session session = make_session(hub);
-    const pico_sh2::FeatureConfig config;
+    const sh2::FeatureConfig config;
     EXPECT_EQ(session.set_feature(config).error(), Sh2Error::NOT_READY);
-    EXPECT_EQ(session.get_feature(pico_sh2::reports::SensorId::GRAVITY).error(),
+    EXPECT_EQ(session.get_feature(sh2::reports::SensorId::GRAVITY).error(),
               Sh2Error::NOT_READY);
-    EXPECT_EQ(session.send_command(pico_sh2::command::COUNTER).error(),
+    EXPECT_EQ(session.send_command(sh2::command::COUNTER).error(),
               Sh2Error::NOT_READY);
 }
 
@@ -137,16 +136,14 @@ TEST(Session, GetFeatureResponseRoutedToSink) {
     Session session = make_session(hub);
     FeatureCapture cap;
     session.set_feature_sink(
-        pico_sh2::Session::FeatureSink::bind<FeatureCapture,
-                                             &FeatureCapture::on_feature>(
-            &cap));
+        sh2::Session::FeatureSink::bind<FeatureCapture,
+                                        &FeatureCapture::on_feature>(&cap));
     drive_to_ready(hub, session);
 
     hub.queue_transfer(frame(2, 1, feature_response(0x05, 5'000)), 0);
     session.service();
     ASSERT_EQ(cap.configs.size(), 1U);
-    EXPECT_EQ(cap.configs[0].sensor,
-              pico_sh2::reports::SensorId::ROTATION_VECTOR);
+    EXPECT_EQ(cap.configs[0].sensor, sh2::reports::SensorId::ROTATION_VECTOR);
     EXPECT_EQ(cap.configs[0].report_interval_us, 5'000U);
     EXPECT_EQ(session.counters().feature_responses, 1U);
 }
@@ -156,35 +153,34 @@ TEST(Session, CommandRoundTripCompletes) {
     Session session = make_session(hub);
     CommandCapture cap;
     session.set_command_sink(
-        pico_sh2::Session::CommandSink::bind<CommandCapture,
-                                             &CommandCapture::on_command>(
-            &cap));
+        sh2::Session::CommandSink::bind<CommandCapture,
+                                        &CommandCapture::on_command>(&cap));
     drive_to_ready(hub, session);
 
-    ASSERT_TRUE(session.send_command(pico_sh2::command::COUNTER).ok());
+    ASSERT_TRUE(session.send_command(sh2::command::COUNTER).ok());
     EXPECT_TRUE(session.command_pending());
     session.service();  // flush the 0xF2 request
 
     ASSERT_EQ(hub.writes().size(), 1U);
     EXPECT_EQ(hub.writes()[0].frame[4], 0xF2);  // Command Request
-    EXPECT_EQ(hub.writes()[0].frame[6], pico_sh2::command::COUNTER);
+    EXPECT_EQ(hub.writes()[0].frame[6], sh2::command::COUNTER);
 
     // Response with matching command sequence (0) completes the command.
     hub.queue_transfer(
-        frame(2, 1, command_response(pico_sh2::command::COUNTER, 0, false)), 0);
+        frame(2, 1, command_response(sh2::command::COUNTER, 0, false)), 0);
     session.service();
     EXPECT_FALSE(session.command_pending());
     EXPECT_EQ(session.counters().command_completions, 1U);
     ASSERT_EQ(cap.responses.size(), 1U);
-    EXPECT_EQ(cap.responses[0].command, pico_sh2::command::COUNTER);
+    EXPECT_EQ(cap.responses[0].command, sh2::command::COUNTER);
 }
 
 TEST(Session, OnlyOneCommandInFlight) {
     FakeHub hub;
     Session session = make_session(hub);
     drive_to_ready(hub, session);
-    ASSERT_TRUE(session.send_command(pico_sh2::command::COUNTER).ok());
-    EXPECT_EQ(session.send_command(pico_sh2::command::SAVE_DCD).error(),
+    ASSERT_TRUE(session.send_command(sh2::command::COUNTER).ok());
+    EXPECT_EQ(session.send_command(sh2::command::SAVE_DCD).error(),
               Sh2Error::BUSY);
 }
 
@@ -193,17 +189,16 @@ TEST(Session, UnsolicitedResponseDoesNotCompleteCommand) {
     Session session = make_session(hub);
     CommandCapture cap;
     session.set_command_sink(
-        pico_sh2::Session::CommandSink::bind<CommandCapture,
-                                             &CommandCapture::on_command>(
-            &cap));
+        sh2::Session::CommandSink::bind<CommandCapture,
+                                        &CommandCapture::on_command>(&cap));
     drive_to_ready(hub, session);
-    ASSERT_TRUE(session.send_command(pico_sh2::command::COUNTER).ok());
+    ASSERT_TRUE(session.send_command(sh2::command::COUNTER).ok());
     session.service();
 
     // An unsolicited response must not complete the pending command,
     // even with a matching sequence; it still reaches the sink (SR-2).
     hub.queue_transfer(
-        frame(2, 1, command_response(pico_sh2::command::COUNTER, 0, true)), 0);
+        frame(2, 1, command_response(sh2::command::COUNTER, 0, true)), 0);
     session.service();
     EXPECT_TRUE(session.command_pending());
     EXPECT_EQ(session.counters().command_completions, 0U);
@@ -217,15 +212,14 @@ TEST(Session, AResponseToAnotherSequenceDoesNotCompleteTheCommand) {
     Session session = make_session(hub);
     CommandCapture cap;
     session.set_command_sink(
-        pico_sh2::Session::CommandSink::bind<CommandCapture,
-                                             &CommandCapture::on_command>(
-            &cap));
+        sh2::Session::CommandSink::bind<CommandCapture,
+                                        &CommandCapture::on_command>(&cap));
     drive_to_ready(hub, session);
-    ASSERT_TRUE(session.send_command(pico_sh2::command::COUNTER).ok());
+    ASSERT_TRUE(session.send_command(sh2::command::COUNTER).ok());
     session.service();
 
     hub.queue_transfer(
-        frame(2, 1, command_response(pico_sh2::command::COUNTER, 1, false)), 0);
+        frame(2, 1, command_response(sh2::command::COUNTER, 1, false)), 0);
     session.service();
     EXPECT_TRUE(session.command_pending());
     EXPECT_EQ(session.counters().command_completions, 0U);
@@ -236,7 +230,7 @@ TEST(Session, CommandTimesOut) {
     FakeHub hub;
     Session session = make_session(hub);
     drive_to_ready(hub, session);
-    ASSERT_TRUE(session.send_command(pico_sh2::command::COUNTER).ok());
+    ASSERT_TRUE(session.send_command(sh2::command::COUNTER).ok());
 
     hub.advance_time(500'001);  // past command_timeout_us
     session.service();
@@ -250,24 +244,23 @@ TEST(Session, CommandTimesOut) {
 // and does not expire on the next service() call (TR-1).
 TEST(Session, TheLongestStartupTimeoutDoesNotWrap) {
     FakeHub hub;
-    pico_sh2::SessionTiming timing = test_timing();
+    sh2::SessionTiming timing = test_timing();
     timing.advertisement_timeout_us = std::numeric_limits<std::uint64_t>::max();
-    Session session{hub, timing, pico_sh2::testing::seeded_channels()};
+    Session session{hub, timing, sh2::testing::seeded_channels()};
     advance_to_wait_advertisement(hub, session);
     hub.advance_time(1);
     session.service();
-    EXPECT_EQ(session.startup_phase(),
-              pico_sh2::StartupPhase::WAIT_ADVERTISEMENT);
+    EXPECT_EQ(session.startup_phase(), sh2::StartupPhase::WAIT_ADVERTISEMENT);
     EXPECT_EQ(session.counters().startup_timeouts, 0U);
 }
 
 TEST(Session, TheLongestCommandTimeoutDoesNotWrap) {
     FakeHub hub;
-    pico_sh2::SessionTiming timing = test_timing();
+    sh2::SessionTiming timing = test_timing();
     timing.command_timeout_us = std::numeric_limits<std::uint64_t>::max();
-    Session session{hub, timing, pico_sh2::testing::seeded_channels()};
+    Session session{hub, timing, sh2::testing::seeded_channels()};
     drive_to_ready(hub, session);
-    ASSERT_TRUE(session.send_command(pico_sh2::command::COUNTER).ok());
+    ASSERT_TRUE(session.send_command(sh2::command::COUNTER).ok());
     hub.advance_time(1);
     session.service();
     EXPECT_TRUE(session.command_pending());
@@ -290,10 +283,10 @@ TEST(Session, NoResponseCommandIsWrittenWithoutHoldingTheSlot) {
     drive_to_ready(hub, session);
 
     const std::vector<std::uint8_t> params{0x01, 0x02};
-    ASSERT_TRUE(session
-                    .send_command_without_response(
-                        pico_sh2::command::PERIODIC_DCD, params)
-                    .ok());
+    ASSERT_TRUE(
+        session
+            .send_command_without_response(sh2::command::PERIODIC_DCD, params)
+            .ok());
     EXPECT_FALSE(session.command_pending());
     session.service();
 
@@ -302,7 +295,7 @@ TEST(Session, NoResponseCommandIsWrittenWithoutHoldingTheSlot) {
     EXPECT_EQ(sent[2], control_channel());
     EXPECT_EQ(sent[4], 0xF2);  // Command Request
     EXPECT_EQ(sent[5], 0);
-    EXPECT_EQ(sent[6], pico_sh2::command::PERIODIC_DCD);
+    EXPECT_EQ(sent[6], sh2::command::PERIODIC_DCD);
     EXPECT_EQ(sent[7], 0x01);
     EXPECT_EQ(sent[8], 0x02);
 }
@@ -314,9 +307,8 @@ TEST(Session, ACommandAfterANoResponseCommandIsAccepted) {
     drive_to_ready(hub, session);
 
     ASSERT_TRUE(
-        session.send_command_without_response(pico_sh2::command::PERIODIC_DCD)
-            .ok());
-    EXPECT_TRUE(session.send_command(pico_sh2::command::COUNTER).ok());
+        session.send_command_without_response(sh2::command::PERIODIC_DCD).ok());
+    EXPECT_TRUE(session.send_command(sh2::command::COUNTER).ok());
     EXPECT_TRUE(session.command_pending());
 }
 
@@ -327,8 +319,7 @@ TEST(Session, NoResponseCommandDoesNotCountATimeout) {
     drive_to_ready(hub, session);
 
     ASSERT_TRUE(
-        session.send_command_without_response(pico_sh2::command::PERIODIC_DCD)
-            .ok());
+        session.send_command_without_response(sh2::command::PERIODIC_DCD).ok());
     hub.advance_time(500'001);  // past command_timeout_us
     session.service();
     EXPECT_EQ(session.counters().command_timeouts, 0U);
@@ -340,13 +331,12 @@ TEST(Session, NoResponseCommandRaisesNoDiagnostic) {
     Session session = make_session(hub);
     DiagObserver observer;
     session.set_diag_sink(
-        pico_sh2::Session::DiagSink::bind<DiagObserver, &DiagObserver::on_diag>(
+        sh2::Session::DiagSink::bind<DiagObserver, &DiagObserver::on_diag>(
             &observer));
     drive_to_ready(hub, session);
 
     ASSERT_TRUE(
-        session.send_command_without_response(pico_sh2::command::PERIODIC_DCD)
-            .ok());
+        session.send_command_without_response(sh2::command::PERIODIC_DCD).ok());
     hub.advance_time(500'001);
     session.service();
     EXPECT_TRUE(observer.events.empty());
@@ -358,12 +348,11 @@ TEST(Session, NoResponseCommandIsBusyWhileACommandIsOutstanding) {
     Session session = make_session(hub);
     drive_to_ready(hub, session);
 
-    ASSERT_TRUE(session.send_command(pico_sh2::command::COUNTER).ok());
+    ASSERT_TRUE(session.send_command(sh2::command::COUNTER).ok());
     const std::size_t writes_before = hub.writes().size();
-    EXPECT_EQ(
-        session.send_command_without_response(pico_sh2::command::PERIODIC_DCD)
-            .error(),
-        Sh2Error::BUSY);
+    EXPECT_EQ(session.send_command_without_response(sh2::command::PERIODIC_DCD)
+                  .error(),
+              Sh2Error::BUSY);
     session.service();
     EXPECT_EQ(hub.writes().size(), writes_before + 1);
 }
@@ -374,15 +363,13 @@ TEST(Session, NoResponseCommandAdvancesTheSequence) {
     Session session = make_session(hub);
     CommandCapture cap;
     session.set_command_sink(
-        pico_sh2::Session::CommandSink::bind<CommandCapture,
-                                             &CommandCapture::on_command>(
-            &cap));
+        sh2::Session::CommandSink::bind<CommandCapture,
+                                        &CommandCapture::on_command>(&cap));
     drive_to_ready(hub, session);
 
     ASSERT_TRUE(
-        session.send_command_without_response(pico_sh2::command::PERIODIC_DCD)
-            .ok());
-    ASSERT_TRUE(session.send_command(pico_sh2::command::COUNTER).ok());
+        session.send_command_without_response(sh2::command::PERIODIC_DCD).ok());
+    ASSERT_TRUE(session.send_command(sh2::command::COUNTER).ok());
     session.service();
 
     ASSERT_EQ(hub.writes().size(), 2U);
@@ -390,7 +377,7 @@ TEST(Session, NoResponseCommandAdvancesTheSequence) {
     EXPECT_EQ(hub.writes()[1].frame[5], 1);
 
     hub.queue_transfer(
-        frame(2, 1, command_response(pico_sh2::command::COUNTER, 1, false)), 0);
+        frame(2, 1, command_response(sh2::command::COUNTER, 1, false)), 0);
     session.service();
     EXPECT_FALSE(session.command_pending());
     EXPECT_EQ(session.counters().command_completions, 1U);
@@ -404,25 +391,21 @@ TEST(Session, AResponseToANoResponseCommandCompletesNothing) {
     Session session = make_session(hub);
     CommandCapture cap;
     session.set_command_sink(
-        pico_sh2::Session::CommandSink::bind<CommandCapture,
-                                             &CommandCapture::on_command>(
-            &cap));
+        sh2::Session::CommandSink::bind<CommandCapture,
+                                        &CommandCapture::on_command>(&cap));
     drive_to_ready(hub, session);
 
     ASSERT_TRUE(
-        session.send_command_without_response(pico_sh2::command::PERIODIC_DCD)
-            .ok());
+        session.send_command_without_response(sh2::command::PERIODIC_DCD).ok());
     session.service();
     hub.queue_transfer(
-        frame(2, 1,
-              command_response(pico_sh2::command::PERIODIC_DCD, 0, false)),
-        0);
+        frame(2, 1, command_response(sh2::command::PERIODIC_DCD, 0, false)), 0);
     session.service();
 
     EXPECT_FALSE(session.command_pending());
     EXPECT_EQ(session.counters().command_completions, 0U);
     ASSERT_EQ(cap.responses.size(), 1U);
-    EXPECT_EQ(cap.responses[0].command, pico_sh2::command::PERIODIC_DCD);
+    EXPECT_EQ(cap.responses[0].command, sh2::command::PERIODIC_DCD);
     EXPECT_EQ(cap.responses[0].command_sequence, 0);
 }
 
@@ -432,10 +415,9 @@ TEST(Session, NoResponseCommandBeforeReadyIsNotReady) {
     FakeHub hub;
     Session session = make_session(hub);
 
-    EXPECT_EQ(
-        session.send_command_without_response(pico_sh2::command::PERIODIC_DCD)
-            .error(),
-        Sh2Error::NOT_READY);
+    EXPECT_EQ(session.send_command_without_response(sh2::command::PERIODIC_DCD)
+                  .error(),
+              Sh2Error::NOT_READY);
     session.service();
     EXPECT_TRUE(hub.writes().empty());
 }
@@ -445,16 +427,15 @@ TEST(Session, InvalidNoResponseCommandIsRejected) {
     FakeHub hub;
     Session session = make_session(hub);
     drive_to_ready(hub, session);
-    const std::vector<std::uint8_t> too_many(pico_sh2::COMMAND_MAX_PARAMS + 1,
-                                             0x01);
+    const std::vector<std::uint8_t> too_many(sh2::COMMAND_MAX_PARAMS + 1, 0x01);
 
     EXPECT_EQ(session.send_command_without_response(0).error(),
               Sh2Error::INVALID_ARGUMENT);
     EXPECT_EQ(session.send_command_without_response(128).error(),
               Sh2Error::INVALID_ARGUMENT);
     EXPECT_EQ(session
-                  .send_command_without_response(
-                      pico_sh2::command::ME_CALIBRATION, too_many)
+                  .send_command_without_response(sh2::command::ME_CALIBRATION,
+                                                 too_many)
                   .error(),
               Sh2Error::INVALID_ARGUMENT);
     EXPECT_FALSE(session.command_pending());
@@ -471,7 +452,7 @@ TEST(Session, TxQueueOverflowSurfaced) {
     bool saw_full = false;
     std::size_t accepted = 0;
     for (int i = 0; i < 1000; ++i) {
-        auto result = session.get_feature(pico_sh2::reports::SensorId::GRAVITY);
+        auto result = session.get_feature(sh2::reports::SensorId::GRAVITY);
         if (result.ok()) {
             ++accepted;
         } else {
@@ -489,7 +470,7 @@ TEST(Session, DiagnosticsHookReportsEvents) {
     Session session = make_session(hub);
     DiagObserver observer;
     session.set_diag_sink(
-        pico_sh2::Session::DiagSink::bind<DiagObserver, &DiagObserver::on_diag>(
+        sh2::Session::DiagSink::bind<DiagObserver, &DiagObserver::on_diag>(
             &observer));
 
     // A startup deadline fires a STARTUP_FAULT event (OR-2).
@@ -497,7 +478,7 @@ TEST(Session, DiagnosticsHookReportsEvents) {
     hub.advance_time(200'001);
     session.service();
     ASSERT_EQ(observer.events.size(), 1U);
-    EXPECT_EQ(observer.events[0], pico_sh2::DiagEvent::STARTUP_FAULT);
+    EXPECT_EQ(observer.events[0], sh2::DiagEvent::STARTUP_FAULT);
 }
 
 TEST(Session, DiagnosticsHookReportsCommandTimeout) {
@@ -505,14 +486,14 @@ TEST(Session, DiagnosticsHookReportsCommandTimeout) {
     Session session = make_session(hub);
     DiagObserver observer;
     session.set_diag_sink(
-        pico_sh2::Session::DiagSink::bind<DiagObserver, &DiagObserver::on_diag>(
+        sh2::Session::DiagSink::bind<DiagObserver, &DiagObserver::on_diag>(
             &observer));
     drive_to_ready(hub, session);
-    ASSERT_TRUE(session.send_command(pico_sh2::command::COUNTER).ok());
+    ASSERT_TRUE(session.send_command(sh2::command::COUNTER).ok());
     hub.advance_time(500'001);
     session.service();
     ASSERT_EQ(observer.events.size(), 1U);
-    EXPECT_EQ(observer.events[0], pico_sh2::DiagEvent::COMMAND_TIMEOUT);
+    EXPECT_EQ(observer.events[0], sh2::DiagEvent::COMMAND_TIMEOUT);
 }
 
 // A hub reset while ready reaches the diagnostics hook (OR-2).
@@ -521,13 +502,13 @@ TEST(Session, DiagnosticsHookReportsAHubReset) {
     Session session = make_session(hub);
     DiagObserver observer;
     session.set_diag_sink(
-        pico_sh2::Session::DiagSink::bind<DiagObserver, &DiagObserver::on_diag>(
+        sh2::Session::DiagSink::bind<DiagObserver, &DiagObserver::on_diag>(
             &observer));
     drive_to_ready(hub, session);
-    hub.queue_transfer(frame(0, 1, pico_sh2::testing::advertisement()), 0);
+    hub.queue_transfer(frame(0, 1, sh2::testing::advertisement()), 0);
     session.service();
     ASSERT_EQ(observer.events.size(), 1U);
-    EXPECT_EQ(observer.events[0], pico_sh2::DiagEvent::HUB_RESET);
+    EXPECT_EQ(observer.events[0], sh2::DiagEvent::HUB_RESET);
 }
 
 // An FRS timeout reaches the diagnostics hook (OR-2).
@@ -536,25 +517,23 @@ TEST(Session, DiagnosticsHookReportsAnFrsTimeout) {
     Session session = make_session(hub);
     DiagObserver observer;
     session.set_diag_sink(
-        pico_sh2::Session::DiagSink::bind<DiagObserver, &DiagObserver::on_diag>(
+        sh2::Session::DiagSink::bind<DiagObserver, &DiagObserver::on_diag>(
             &observer));
     drive_to_ready(hub, session);
-    ASSERT_TRUE(session.frs_read(pico_sh2::frs_type::SYSTEM_ORIENTATION).ok());
+    ASSERT_TRUE(session.frs_read(sh2::frs_type::SYSTEM_ORIENTATION).ok());
     session.service();
     hub.advance_time(500'001);
     session.service();
     ASSERT_EQ(observer.events.size(), 1U);
-    EXPECT_EQ(observer.events[0], pico_sh2::DiagEvent::FRS_TIMEOUT);
+    EXPECT_EQ(observer.events[0], sh2::DiagEvent::FRS_TIMEOUT);
 }
 
 // Force flush (1000-3625 §6.5.6 / §6.5.7).
 
 struct FlushCapture {
-    std::vector<pico_sh2::reports::SensorId> sensors;
+    std::vector<sh2::reports::SensorId> sensors;
 
-    void on_flush(pico_sh2::reports::SensorId sensor) {
-        sensors.push_back(sensor);
-    }
+    void on_flush(sh2::reports::SensorId sensor) { sensors.push_back(sensor); }
 };
 
 // Force Sensor Flush is sent on the control channel (SR-6).
@@ -564,26 +543,25 @@ TEST(Session, ForceFlushEmitsTheRequest) {
     drive_to_ready(hub, session);
 
     ASSERT_TRUE(
-        session.force_flush(pico_sh2::reports::SensorId::ROTATION_VECTOR).ok());
+        session.force_flush(sh2::reports::SensorId::ROTATION_VECTOR).ok());
     session.service();  // the frame is flushed on the next service()
 
     ASSERT_FALSE(hub.writes().empty());
     const auto& frame_bytes = hub.writes().back().frame;
     // Header, then the two-byte report: 0xF0 and the sensor ID (Figure 80).
-    ASSERT_EQ(frame_bytes.size(), pico_sh2::shtp::HEADER_SIZE + 2);
+    ASSERT_EQ(frame_bytes.size(), sh2::shtp::HEADER_SIZE + 2);
     EXPECT_EQ(frame_bytes[2], control_channel());
-    EXPECT_EQ(frame_bytes[pico_sh2::shtp::HEADER_SIZE], 0xF0);
-    EXPECT_EQ(frame_bytes[pico_sh2::shtp::HEADER_SIZE + 1],
-              static_cast<std::uint8_t>(
-                  pico_sh2::reports::SensorId::ROTATION_VECTOR));
+    EXPECT_EQ(frame_bytes[sh2::shtp::HEADER_SIZE], 0xF0);
+    EXPECT_EQ(
+        frame_bytes[sh2::shtp::HEADER_SIZE + 1],
+        static_cast<std::uint8_t>(sh2::reports::SensorId::ROTATION_VECTOR));
     EXPECT_EQ(session.counters().flushes_requested, 1U);
 }
 
 TEST(Session, ForceFlushBeforeReadyIsNotReady) {
     FakeHub hub;
     Session session = make_session(hub);
-    auto result =
-        session.force_flush(pico_sh2::reports::SensorId::ACCELEROMETER);
+    auto result = session.force_flush(sh2::reports::SensorId::ACCELEROMETER);
     EXPECT_FALSE(result.ok());
     EXPECT_EQ(result.error(), Sh2Error::NOT_READY);
 }
@@ -597,15 +575,14 @@ TEST(Session, FlushCompletedReachesTheSink) {
         Session::FlushSink::bind<FlushCapture, &FlushCapture::on_flush>(&cap));
     drive_to_ready(hub, session);
 
-    hub.queue_transfer(
-        frame(2, 1,
-              flush_completed(static_cast<std::uint8_t>(
-                  pico_sh2::reports::SensorId::ROTATION_VECTOR))),
-        0);
+    hub.queue_transfer(frame(2, 1,
+                             flush_completed(static_cast<std::uint8_t>(
+                                 sh2::reports::SensorId::ROTATION_VECTOR))),
+                       0);
     session.service();
 
     ASSERT_EQ(cap.sensors.size(), 1U);
-    EXPECT_EQ(cap.sensors[0], pico_sh2::reports::SensorId::ROTATION_VECTOR);
+    EXPECT_EQ(cap.sensors[0], sh2::reports::SensorId::ROTATION_VECTOR);
     EXPECT_EQ(session.counters().flushes_completed, 1U);
 }
 
@@ -624,7 +601,7 @@ TEST(Session, EveryFlushCompletedIsDelivered) {
     session.service();
 
     ASSERT_EQ(cap.sensors.size(), 2U);
-    EXPECT_EQ(cap.sensors[1], pico_sh2::reports::SensorId::ACCELEROMETER);
+    EXPECT_EQ(cap.sensors[1], sh2::reports::SensorId::ACCELEROMETER);
     EXPECT_EQ(session.counters().flushes_completed, 2U);
 }
 
@@ -660,7 +637,7 @@ TEST(Session, EveryReportInAControlCargoIsRouted) {
     session.service();
 
     ASSERT_EQ(cap.sensors.size(), 2U);
-    EXPECT_EQ(cap.sensors[1], pico_sh2::reports::SensorId::ACCELEROMETER);
+    EXPECT_EQ(cap.sensors[1], sh2::reports::SensorId::ACCELEROMETER);
     ASSERT_EQ(features.configs.size(), 1U);
     EXPECT_EQ(features.configs[0].report_interval_us, 5'000U);
     EXPECT_EQ(session.counters().unrouted_cargoes, 0U);
@@ -713,7 +690,7 @@ struct FlushRestarter {
     Session* session = nullptr;
     int calls = 0;
 
-    void on_flush(pico_sh2::reports::SensorId /*sensor*/) {
+    void on_flush(sh2::reports::SensorId /*sensor*/) {
         ++calls;
         session->begin();
     }
@@ -751,7 +728,7 @@ TEST(Session, AFailedInitializeEndsTheControlCargo) {
         frame(2, 0, cargo_of({initialize_response(1), {0x77, 0x00}})), 0);
     session.service();
 
-    EXPECT_EQ(session.state(), pico_sh2::SessionState::FAULTED);
+    EXPECT_EQ(session.state(), sh2::SessionState::FAULTED);
     EXPECT_EQ(session.counters().unrouted_cargoes, 0U);
 }
 
@@ -768,7 +745,7 @@ TEST(Session, AFaultEndsTheServicePass) {
     hub.queue_transfer(frame(2, 1, initialize_response(0)), 0);
     session.service();
 
-    EXPECT_EQ(session.state(), pico_sh2::SessionState::FAULTED);
+    EXPECT_EQ(session.state(), sh2::SessionState::FAULTED);
 }
 
 // A Flush Completed without a sensor ID reaches no sink (SR-6).
@@ -793,12 +770,12 @@ TEST(Session, AShortFlushCompletedIsAProtocolError) {
 // (docs/architecture.md, Allocation).
 TEST(Session, MismatchedProfileBindingAborts) {
     FakeHub hub;
-    pico_sh2::SessionBinding wrong = Session::caller_binding();
+    sh2::SessionBinding wrong = Session::caller_binding();
     wrong.max_cargo_len += 1;
     EXPECT_DEATH(
         {
-            const Session session(hub, test_timing(),
-                                  pico_sh2::shtp::ChannelMap{}, wrong);
+            const Session session(hub, test_timing(), sh2::shtp::ChannelMap{},
+                                  wrong);
         },
         "");
 }
@@ -807,21 +784,21 @@ TEST(Session, MismatchedProfileBindingAborts) {
 // still abort (docs/architecture.md, Allocation).
 TEST(Session, ProfileBindingDetectsLayoutDrift) {
     FakeHub hub;
-    pico_sh2::SessionBinding wrong = Session::caller_binding();
+    sh2::SessionBinding wrong = Session::caller_binding();
     wrong.session_size += 1;
     EXPECT_DEATH(
         {
-            const Session session(hub, test_timing(),
-                                  pico_sh2::shtp::ChannelMap{}, wrong);
+            const Session session(hub, test_timing(), sh2::shtp::ChannelMap{},
+                                  wrong);
         },
         "");
 
-    pico_sh2::SessionBinding misaligned = Session::caller_binding();
+    sh2::SessionBinding misaligned = Session::caller_binding();
     misaligned.session_align *= 2;
     EXPECT_DEATH(
         {
-            const Session session(hub, test_timing(),
-                                  pico_sh2::shtp::ChannelMap{}, misaligned);
+            const Session session(hub, test_timing(), sh2::shtp::ChannelMap{},
+                                  misaligned);
         },
         "");
 }
@@ -847,7 +824,7 @@ extern "C" void exit_with_canary_state(int /*signal*/) {
 // A binding naming a smaller session size aborts before any byte past that
 // size is written (AR-5).
 TEST(Session, SmallerProfileBindingAbortsBeforeMemberWrites) {
-    pico_sh2::SessionBinding wrong = Session::caller_binding();
+    sh2::SessionBinding wrong = Session::caller_binding();
     wrong.session_size =
         sizeof(Session) / 2 / alignof(Session) * alignof(Session);
     void* storage =
@@ -862,8 +839,8 @@ TEST(Session, SmallerProfileBindingAbortsBeforeMemberWrites) {
             if (std::signal(SIGABRT, exit_with_canary_state) == SIG_ERR) {
                 std::_Exit(2);
             }
-            new (storage) Session(hub, test_timing(),
-                                  pico_sh2::shtp::ChannelMap{}, wrong);
+            new (storage)
+                Session(hub, test_timing(), sh2::shtp::ChannelMap{}, wrong);
         },
         testing::ExitedWithCode(0), "");
     ::operator delete(storage, std::align_val_t{alignof(Session)});
@@ -873,22 +850,22 @@ TEST(Session, SmallerProfileBindingAbortsBeforeMemberWrites) {
 // detect its mismatch (docs/architecture.md, Allocation).
 TEST(Session, ProfileBindingCatchesAKnobThatSizesNothingHere) {
     FakeHub hub;
-    pico_sh2::SessionBinding wrong = Session::caller_binding();
+    sh2::SessionBinding wrong = Session::caller_binding();
     wrong.max_enabled_sensors += 1;
     EXPECT_EQ(wrong.session_size, Session::caller_binding().session_size);
     EXPECT_DEATH(
         {
-            const Session session(hub, test_timing(),
-                                  pico_sh2::shtp::ChannelMap{}, wrong);
+            const Session session(hub, test_timing(), sh2::shtp::ChannelMap{},
+                                  wrong);
         },
         "");
 }
 
 TEST(Session, MatchingProfileBindingConstructs) {
     FakeHub hub;
-    const Session session(hub, test_timing(), pico_sh2::shtp::ChannelMap{},
+    const Session session(hub, test_timing(), sh2::shtp::ChannelMap{},
                           Session::caller_binding());
-    EXPECT_EQ(session.state(), pico_sh2::SessionState::IDLE);
+    EXPECT_EQ(session.state(), sh2::SessionState::IDLE);
 }
 
 // More than COMMAND_MAX_PARAMS returns INVALID_ARGUMENT and sends nothing
@@ -899,18 +876,17 @@ TEST(Session, SendCommandRefusesMoreParametersThanARequestCarries) {
     drive_to_ready(hub, session);
     const std::size_t writes_before = hub.writes().size();
 
-    const std::vector<std::uint8_t> too_many(pico_sh2::COMMAND_MAX_PARAMS + 1,
-                                             0x01);
-    EXPECT_EQ(session.send_command(pico_sh2::command::ME_CALIBRATION, too_many)
-                  .error(),
-              Sh2Error::INVALID_ARGUMENT);
+    const std::vector<std::uint8_t> too_many(sh2::COMMAND_MAX_PARAMS + 1, 0x01);
+    EXPECT_EQ(
+        session.send_command(sh2::command::ME_CALIBRATION, too_many).error(),
+        Sh2Error::INVALID_ARGUMENT);
     EXPECT_FALSE(session.command_pending());
     session.service();
     EXPECT_EQ(hub.writes().size(), writes_before);
 
-    const std::vector<std::uint8_t> exactly(pico_sh2::COMMAND_MAX_PARAMS, 0x01);
+    const std::vector<std::uint8_t> exactly(sh2::COMMAND_MAX_PARAMS, 0x01);
     EXPECT_TRUE(
-        session.send_command(pico_sh2::command::ME_CALIBRATION, exactly).ok());
+        session.send_command(sh2::command::ME_CALIBRATION, exactly).ok());
 }
 
 // A transport write error is counted and reported; the frame
@@ -920,18 +896,18 @@ TEST(Session, ARefusedWriteIsCountedReportedAndRetried) {
     Session session = make_session(hub);
     DiagObserver observer;
     session.set_diag_sink(
-        pico_sh2::Session::DiagSink::bind<DiagObserver, &DiagObserver::on_diag>(
+        sh2::Session::DiagSink::bind<DiagObserver, &DiagObserver::on_diag>(
             &observer));
     drive_to_ready(hub, session);
     const std::size_t writes_before = hub.writes().size();
 
     ASSERT_TRUE(
-        session.get_feature(pico_sh2::reports::SensorId::ACCELEROMETER).ok());
+        session.get_feature(sh2::reports::SensorId::ACCELEROMETER).ok());
     hub.fail_next_write(Sh2Error::BUS_ERROR);
     session.service();
     EXPECT_EQ(session.counters().write_errors, 1U);
     ASSERT_EQ(observer.events.size(), 1U);
-    EXPECT_EQ(observer.events[0], pico_sh2::DiagEvent::WRITE_ERROR);
+    EXPECT_EQ(observer.events[0], sh2::DiagEvent::WRITE_ERROR);
     EXPECT_EQ(hub.writes().size(), writes_before);
 
     session.service();
@@ -947,13 +923,13 @@ TEST(Session, ARefusedWriteKeepsTheNextSequenceNumber) {
     const std::size_t writes_before = hub.writes().size();
 
     ASSERT_TRUE(
-        session.get_feature(pico_sh2::reports::SensorId::ACCELEROMETER).ok());
+        session.get_feature(sh2::reports::SensorId::ACCELEROMETER).ok());
     session.service();
     ASSERT_EQ(hub.writes().size(), writes_before + 1);
     const std::uint8_t previous = hub.writes().at(writes_before).frame.at(3);
 
     ASSERT_TRUE(
-        session.get_feature(pico_sh2::reports::SensorId::ACCELEROMETER).ok());
+        session.get_feature(sh2::reports::SensorId::ACCELEROMETER).ok());
     hub.fail_next_write(Sh2Error::BUS_ERROR);
     session.service();
     ASSERT_EQ(hub.writes().size(), writes_before + 1);
@@ -974,8 +950,7 @@ TEST(Session, AnOutOfPhaseAdvertisementReframesTheHeldCargo) {
     // The first advertisement moves startup past WAIT_ADVERTISEMENT.
     hub.queue_transfer(frame(0, 0, advertisement()), 0);
     session.service();
-    ASSERT_EQ(session.startup_phase(),
-              pico_sh2::StartupPhase::WAIT_RESET_COMPLETE);
+    ASSERT_EQ(session.startup_phase(), sh2::StartupPhase::WAIT_RESET_COMPLETE);
 
     // One accepted device write leaves the engine's number at one.
     ASSERT_TRUE(session.request_reset().ok());

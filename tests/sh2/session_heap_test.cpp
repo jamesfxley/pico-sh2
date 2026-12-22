@@ -8,25 +8,25 @@
 #include <cstdint>
 #include <vector>
 
-#include "pico_sh2/sh2/command.hpp"
-#include "pico_sh2/sh2/frs.hpp"
-#include "pico_sh2/sh2/session.hpp"
-#include "pico_sh2/testing/fake_hub.hpp"
-#include "pico_sh2/testing/frame_builder.hpp"
 #include "session_fixture.hpp"
+#include "sh2/sh2/command.hpp"
+#include "sh2/sh2/frs.hpp"
+#include "sh2/sh2/session.hpp"
+#include "sh2/testing/fake_hub.hpp"
+#include "sh2/testing/frame_builder.hpp"
 
 // ASan supplies operator new/delete, so allocation counting runs only
 // in the plain build; sanitiser checks do not establish zero allocation (AR-1).
 #if defined(__SANITIZE_ADDRESS__)
-#define PICO_SH2_TEST_ASAN
+#define SH2_TEST_ASAN
 #elif defined(__has_feature)
 #if __has_feature(address_sanitizer)
-#define PICO_SH2_TEST_ASAN
+#define SH2_TEST_ASAN
 #endif
 #endif
 
 // Only the allocation-counting override uses these headers.
-#ifndef PICO_SH2_TEST_ASAN
+#ifndef SH2_TEST_ASAN
 #include <cstdlib>
 #include <new>
 #endif
@@ -40,7 +40,7 @@ bool counting = false;
 }  // namespace
 }  // namespace ar1
 
-#ifdef PICO_SH2_TEST_ASAN
+#ifdef SH2_TEST_ASAN
 // Allocation-counting tests compile under ASan but skip before exercising code.
 constexpr bool COUNTING_AVAILABLE = false;
 #else
@@ -110,16 +110,16 @@ void operator delete[](void* memory, [[maybe_unused]] std::size_t size,
                        std::align_val_t alignment) noexcept {
     ::operator delete(memory, alignment);
 }
-#endif  // PICO_SH2_TEST_ASAN
+#endif  // SH2_TEST_ASAN
 
 namespace {
 
-using pico_sh2::sh2_test::drive_to_ready;
-using pico_sh2::sh2_test::make_session;
-using pico_sh2::testing::FakeHub;
-using pico_sh2::testing::frame;
+using sh2::sh2_test::drive_to_ready;
+using sh2::sh2_test::make_session;
+using sh2::testing::FakeHub;
+using sh2::testing::frame;
 
-using pico_sh2::Session;
+using sh2::Session;
 
 // The counter must detect a non-elidable allocation as a negative control
 // (AR-1).
@@ -174,24 +174,23 @@ TEST(Session, NoHeapAllocationHandlingControlReplies) {
     FakeHub hub;
     Session session = make_session(hub);
     drive_to_ready(hub, session);
-    ASSERT_TRUE(session.send_command(pico_sh2::command::COUNTER).ok());
+    ASSERT_TRUE(session.send_command(sh2::command::COUNTER).ok());
     session.service();
-    ASSERT_TRUE(session.frs_read(pico_sh2::frs_type::SYSTEM_ORIENTATION).ok());
+    ASSERT_TRUE(session.frs_read(sh2::frs_type::SYSTEM_ORIENTATION).ok());
     session.service();
 
-    hub.queue_transfer(
-        frame(2, 1, pico_sh2::testing::feature_response(0x05, 5000)), 0);
-    hub.queue_transfer(frame(2, 2,
-                             pico_sh2::testing::command_response(
-                                 pico_sh2::command::COUNTER, 0, false)),
+    hub.queue_transfer(frame(2, 1, sh2::testing::feature_response(0x05, 5000)),
                        0);
+    hub.queue_transfer(
+        frame(2, 2,
+              sh2::testing::command_response(sh2::command::COUNTER, 0, false)),
+        0);
     hub.queue_transfer(
         frame(2, 3,
-              pico_sh2::testing::frs_read_response(
-                  pico_sh2::frs_type::SYSTEM_ORIENTATION, 3, 1, 0, 1, 0)),
+              sh2::testing::frs_read_response(sh2::frs_type::SYSTEM_ORIENTATION,
+                                              3, 1, 0, 1, 0)),
         0);
-    hub.queue_transfer(frame(2, 4, pico_sh2::testing::flush_completed(0x05)),
-                       0);
+    hub.queue_transfer(frame(2, 4, sh2::testing::flush_completed(0x05)), 0);
 
     ar1::alloc_count = 0;
     ar1::counting = true;
@@ -209,8 +208,8 @@ TEST(Session, NoHeapAllocationHandlingControlReplies) {
 struct DiagTally {
     std::size_t timeouts = 0;
 
-    void on_diag(pico_sh2::DiagEvent event) {
-        if (event == pico_sh2::DiagEvent::COMMAND_TIMEOUT) {
+    void on_diag(sh2::DiagEvent event) {
+        if (event == sh2::DiagEvent::COMMAND_TIMEOUT) {
             ++timeouts;
         }
     }
@@ -231,7 +230,7 @@ TEST(Session, NoHeapAllocationReportingADiagnostic) {
                     &tally));
         }
         drive_to_ready(hub, session);
-        ASSERT_TRUE(session.send_command(pico_sh2::command::COUNTER).ok());
+        ASSERT_TRUE(session.send_command(sh2::command::COUNTER).ok());
         session.service();
         hub.advance_time(500'001);
 

@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
-#include "pico_sh2/reports/sensor_id.hpp"
+#include "sh2/reports/sensor_id.hpp"
 
 #include <gtest/gtest.h>
 
 #include <cstdint>
 
-namespace pico_sh2::reports {
+namespace sh2::reports {
 namespace {
 
 TEST(SensorId, WireValues) {
@@ -19,4 +19,4 @@ TEST(SensorId, WireValues) {
 }
 
 }  // namespace
-}  // namespace pico_sh2::reports
+}  // namespace sh2::reports

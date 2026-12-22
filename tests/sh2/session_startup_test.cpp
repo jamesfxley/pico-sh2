@@ -5,35 +5,35 @@
 #include <cstdint>
 #include <vector>
 
-#include "pico_sh2/reports/report_length_table.hpp"
-#include "pico_sh2/sh2/session.hpp"
-#include "pico_sh2/sh2/session_timing.hpp"
-#include "pico_sh2/sh2/startup_phase.hpp"
-#include "pico_sh2/shtp/advertisement.hpp"
-#include "pico_sh2/shtp/channels.hpp"
-#include "pico_sh2/testing/fake_hub.hpp"
-#include "pico_sh2/testing/frame_builder.hpp"
-#include "pico_sh2/util/result.hpp"
 #include "session_fixture.hpp"
+#include "sh2/reports/report_length_table.hpp"
+#include "sh2/sh2/session.hpp"
+#include "sh2/sh2/session_timing.hpp"
+#include "sh2/sh2/startup_phase.hpp"
+#include "sh2/shtp/advertisement.hpp"
+#include "sh2/shtp/channels.hpp"
+#include "sh2/testing/fake_hub.hpp"
+#include "sh2/testing/frame_builder.hpp"
+#include "sh2/util/result.hpp"
 
 namespace {
 
-using pico_sh2::sh2_test::advance_to_wait_advertisement;
-using pico_sh2::sh2_test::drive_to_ready;
-using pico_sh2::sh2_test::make_session;
-using pico_sh2::sh2_test::test_timing;
-using pico_sh2::testing::advertisement;
-using pico_sh2::testing::control_channel;
-using pico_sh2::testing::device_channel;
-using pico_sh2::testing::FakeHub;
-using pico_sh2::testing::frame;
-using pico_sh2::testing::initialize_response;
-using pico_sh2::testing::reset_complete;
+using sh2::sh2_test::advance_to_wait_advertisement;
+using sh2::sh2_test::drive_to_ready;
+using sh2::sh2_test::make_session;
+using sh2::sh2_test::test_timing;
+using sh2::testing::advertisement;
+using sh2::testing::control_channel;
+using sh2::testing::device_channel;
+using sh2::testing::FakeHub;
+using sh2::testing::frame;
+using sh2::testing::initialize_response;
+using sh2::testing::reset_complete;
 
-using pico_sh2::Session;
-using pico_sh2::SessionState;
-using pico_sh2::Sh2Error;
-using pico_sh2::StartupPhase;
+using sh2::Session;
+using sh2::SessionState;
+using sh2::Sh2Error;
+using sh2::StartupPhase;
 
 // Rejected advertisements lose earlier entries; a surviving wrong length
 // would mis-split every later cargo without a counter showing it.
@@ -45,7 +45,7 @@ TEST(Session, MalformedAdvertisementLeavesNothingApplied) {
     // A wrong length for the rotation vector, then a tag byte with no length
     // byte after it, forming a truncated entry that parsing rejects.
     std::vector<std::uint8_t> malformed = advertisement(0x05, 3);
-    malformed.push_back(pico_sh2::shtp::REPORT_LENGTHS_TAG);
+    malformed.push_back(sh2::shtp::REPORT_LENGTHS_TAG);
 
     hub.queue_transfer(frame(0, 0, malformed), 1'000);
     session.service();
@@ -53,7 +53,7 @@ TEST(Session, MalformedAdvertisementLeavesNothingApplied) {
     // The handshake does not advance, and the wrong length is gone.
     EXPECT_EQ(session.startup_phase(), StartupPhase::WAIT_ADVERTISEMENT);
     EXPECT_EQ(session.counters().protocol_errors, 1U);
-    const auto seeded = pico_sh2::reports::ReportLengthTable::seeded();
+    const auto seeded = sh2::reports::ReportLengthTable::seeded();
     EXPECT_EQ(session.report_lengths().length_of(0x05).value(),
               seeded.length_of(0x05).value());
 
@@ -70,7 +70,7 @@ TEST(Session, ResetIsHeldForTheWholeHoldInterval) {
     session.begin();
     ASSERT_TRUE(hub.reset_asserted());
 
-    hub.advance_time(pico_sh2::sh2_test::TEST_RESET_HOLD_US - 1);
+    hub.advance_time(sh2::sh2_test::TEST_RESET_HOLD_US - 1);
     session.service();
     EXPECT_EQ(session.startup_phase(), StartupPhase::RESET_ASSERTED);
     EXPECT_TRUE(hub.reset_asserted());
@@ -86,12 +86,12 @@ TEST(Session, TheBootIntervalIsWaitedOutInFull) {
     FakeHub hub;
     Session session = make_session(hub);
     session.begin();
-    hub.advance_time(pico_sh2::sh2_test::TEST_RESET_HOLD_US);
+    hub.advance_time(sh2::sh2_test::TEST_RESET_HOLD_US);
     session.service();
     ASSERT_EQ(session.startup_phase(), StartupPhase::BOOTING);
 
     hub.queue_startup();
-    hub.advance_time(pico_sh2::sh2_test::TEST_BOOT_DELAY_US - 1);
+    hub.advance_time(sh2::sh2_test::TEST_BOOT_DELAY_US - 1);
     session.service();
     EXPECT_EQ(session.startup_phase(), StartupPhase::BOOTING);
     EXPECT_EQ(session.counters().cargoes_in, 0U);
@@ -271,9 +271,9 @@ TEST(Session, ReachesReadyWithChannelsAtAnUnusualBase) {
     Session session = make_session(hub, BASE);
     advance_to_wait_advertisement(hub, session);
 
-    hub.queue_transfer(frame(pico_sh2::shtp::COMMAND_CHANNEL, 0,
-                             advertisement(0x05, 0x18, BASE)),
-                       0);
+    hub.queue_transfer(
+        frame(sh2::shtp::COMMAND_CHANNEL, 0, advertisement(0x05, 0x18, BASE)),
+        0);
     session.service();
     EXPECT_EQ(session.startup_phase(), StartupPhase::WAIT_RESET_COMPLETE);
 
@@ -293,9 +293,9 @@ TEST(Session, FollowsTheHubToADifferentBaseAfterAReset) {
     drive_to_ready(hub, session);
 
     constexpr std::uint8_t MOVED = 10;
-    hub.queue_transfer(frame(pico_sh2::shtp::COMMAND_CHANNEL, 1,
-                             advertisement(0x05, 0x18, MOVED)),
-                       0);
+    hub.queue_transfer(
+        frame(sh2::shtp::COMMAND_CHANNEL, 1, advertisement(0x05, 0x18, MOVED)),
+        0);
     session.service();
     ASSERT_EQ(session.startup_phase(), StartupPhase::WAIT_RESET_COMPLETE);
 
@@ -321,14 +321,14 @@ TEST(Session, AnIncompleteAdvertisementDoesNotAdvanceAnUnseededSession) {
 
     // Response 0 carrying only the SHTP application, so no SH-2 role is bound.
     std::vector<std::uint8_t> partial{0x00};
-    pico_sh2::testing::append_tlv(partial, pico_sh2::shtp::GUID_TAG,
-                                  {0x00, 0x00, 0x00, 0x00});
-    pico_sh2::testing::append_tlv(partial, pico_sh2::shtp::NORMAL_CHANNEL_TAG,
-                                  {pico_sh2::shtp::COMMAND_CHANNEL});
-    pico_sh2::testing::append_string_tlv(
-        partial, pico_sh2::shtp::CHANNEL_NAME_TAG, "control");
+    sh2::testing::append_tlv(partial, sh2::shtp::GUID_TAG,
+                             {0x00, 0x00, 0x00, 0x00});
+    sh2::testing::append_tlv(partial, sh2::shtp::NORMAL_CHANNEL_TAG,
+                             {sh2::shtp::COMMAND_CHANNEL});
+    sh2::testing::append_string_tlv(partial, sh2::shtp::CHANNEL_NAME_TAG,
+                                    "control");
 
-    hub.queue_transfer(frame(pico_sh2::shtp::COMMAND_CHANNEL, 0, partial), 0);
+    hub.queue_transfer(frame(sh2::shtp::COMMAND_CHANNEL, 0, partial), 0);
     session.service();
     EXPECT_EQ(session.startup_phase(), StartupPhase::WAIT_ADVERTISEMENT);
     EXPECT_EQ(session.counters().protocol_errors, 1U);
@@ -342,14 +342,14 @@ TEST(Session, AnIncompleteAdvertisementAdvancesASeededSession) {
     advance_to_wait_advertisement(hub, session);
 
     std::vector<std::uint8_t> partial{0x00};
-    pico_sh2::testing::append_tlv(partial, pico_sh2::shtp::GUID_TAG,
-                                  {0x00, 0x00, 0x00, 0x00});
-    pico_sh2::testing::append_tlv(partial, pico_sh2::shtp::NORMAL_CHANNEL_TAG,
-                                  {pico_sh2::shtp::COMMAND_CHANNEL});
-    pico_sh2::testing::append_string_tlv(
-        partial, pico_sh2::shtp::CHANNEL_NAME_TAG, "control");
+    sh2::testing::append_tlv(partial, sh2::shtp::GUID_TAG,
+                             {0x00, 0x00, 0x00, 0x00});
+    sh2::testing::append_tlv(partial, sh2::shtp::NORMAL_CHANNEL_TAG,
+                             {sh2::shtp::COMMAND_CHANNEL});
+    sh2::testing::append_string_tlv(partial, sh2::shtp::CHANNEL_NAME_TAG,
+                                    "control");
 
-    hub.queue_transfer(frame(pico_sh2::shtp::COMMAND_CHANNEL, 0, partial), 0);
+    hub.queue_transfer(frame(sh2::shtp::COMMAND_CHANNEL, 0, partial), 0);
     session.service();
     EXPECT_NE(session.startup_phase(), StartupPhase::WAIT_ADVERTISEMENT);
     EXPECT_EQ(session.counters().protocol_errors, 0U);
@@ -359,7 +359,7 @@ TEST(Session, AnIncompleteAdvertisementAdvancesASeededSession) {
 // (docs/usage-guide.md, Bringing a session up).
 TEST(Session, BeginRejectsUnsetTiming) {
     FakeHub hub;
-    Session session(hub, pico_sh2::SessionTiming{});
+    Session session(hub, sh2::SessionTiming{});
     session.begin();
     EXPECT_TRUE(session.faulted());
     EXPECT_EQ(session.fault(), Sh2Error::INVALID_ARGUMENT);
@@ -367,17 +367,16 @@ TEST(Session, BeginRejectsUnsetTiming) {
 
 TEST(Session, BeginRejectsTimingWithAnyZeroField) {
     // Each field is zeroed separately to detect a missing valid() check.
-    using Field = std::uint64_t pico_sh2::SessionTiming::*;
-    for (const Field field :
-         {&pico_sh2::SessionTiming::reset_hold_us,
-          &pico_sh2::SessionTiming::boot_delay_us,
-          &pico_sh2::SessionTiming::advertisement_timeout_us,
-          &pico_sh2::SessionTiming::reset_complete_timeout_us,
-          &pico_sh2::SessionTiming::initialize_timeout_us,
-          &pico_sh2::SessionTiming::command_timeout_us,
-          &pico_sh2::SessionTiming::frs_timeout_us}) {
+    using Field = std::uint64_t sh2::SessionTiming::*;
+    for (const Field field : {&sh2::SessionTiming::reset_hold_us,
+                              &sh2::SessionTiming::boot_delay_us,
+                              &sh2::SessionTiming::advertisement_timeout_us,
+                              &sh2::SessionTiming::reset_complete_timeout_us,
+                              &sh2::SessionTiming::initialize_timeout_us,
+                              &sh2::SessionTiming::command_timeout_us,
+                              &sh2::SessionTiming::frs_timeout_us}) {
         FakeHub hub;
-        pico_sh2::SessionTiming timing = test_timing();
+        sh2::SessionTiming timing = test_timing();
         timing.*field = 0;
         Session session(hub, timing);
         session.begin();
@@ -392,7 +391,7 @@ struct RestartingDiagSink {
     Session* session = nullptr;
     int calls = 0;
 
-    void on_diag(pico_sh2::DiagEvent /*event*/) {
+    void on_diag(sh2::DiagEvent /*event*/) {
         ++calls;
         session->begin();
     }
@@ -400,7 +399,7 @@ struct RestartingDiagSink {
 
 TEST(Session, InvalidTimingFaultsWithoutCallingTheDiagnosticsSink) {
     FakeHub hub;
-    Session session(hub, pico_sh2::SessionTiming{});
+    Session session(hub, sh2::SessionTiming{});
     RestartingDiagSink sink{.session = &session, .calls = 0};
     session.set_diag_sink(
         Session::DiagSink::bind<RestartingDiagSink,

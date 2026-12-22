@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: MIT
-#include "pico_sh2/shtp/engine.hpp"
+#include "sh2/shtp/engine.hpp"
 
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <span>
 
-#include "pico_sh2/shtp/channels.hpp"
-#include "pico_sh2/shtp/header.hpp"
-#include "pico_sh2/util/result.hpp"
+#include "sh2/shtp/channels.hpp"
+#include "sh2/shtp/header.hpp"
+#include "sh2/util/result.hpp"
 
-namespace pico_sh2::shtp {
+namespace sh2::shtp {
 
 ShtpEngine::ShtpEngine(std::span<std::uint8_t> reassembly_buffer)
     : buffer_(reassembly_buffer) {
@@ -178,4 +178,4 @@ Result<std::size_t> ShtpEngine::frame_outbound(
     return transfer_length;
 }
 
-}  // namespace pico_sh2::shtp
+}  // namespace sh2::shtp

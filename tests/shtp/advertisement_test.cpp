@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-#include "pico_sh2/shtp/advertisement.hpp"
+#include "sh2/shtp/advertisement.hpp"
 
 #include <gtest/gtest.h>
 
@@ -12,13 +12,13 @@
 #include <utility>
 #include <vector>
 
-#include "pico_sh2/util/result.hpp"
+#include "sh2/util/result.hpp"
 
 namespace {
 
-using pico_sh2::Sh2Error;
-using pico_sh2::shtp::parse_advertisement;
-using pico_sh2::shtp::ReportLengthSink;
+using sh2::Sh2Error;
+using sh2::shtp::parse_advertisement;
+using sh2::shtp::ReportLengthSink;
 
 // Collects emitted pairs, keeping the last length for each report ID.
 class Collector {
@@ -174,13 +174,13 @@ struct ChannelCollector {
 
     std::vector<Seen> channels;
 
-    pico_sh2::shtp::ChannelSink sink() {
-        return pico_sh2::shtp::ChannelSink::bind<ChannelCollector,
-                                                 &ChannelCollector::on_channel>(
+    sh2::shtp::ChannelSink sink() {
+        return sh2::shtp::ChannelSink::bind<ChannelCollector,
+                                            &ChannelCollector::on_channel>(
             this);
     }
 
-    void on_channel(const pico_sh2::shtp::AdvertisedChannel& channel) {
+    void on_channel(const sh2::shtp::AdvertisedChannel& channel) {
         std::string name;
         for (const std::uint8_t byte : channel.name) {
             name.push_back(static_cast<char>(byte));

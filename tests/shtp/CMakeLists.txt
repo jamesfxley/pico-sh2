@@ -1,4 +1,4 @@
-house_cxx_add_module_test(pico_sh2 shtp
+house_cxx_add_module_test(sh2 shtp
     SOURCES
         channels_test.cpp
         header_test.cpp
@@ -8,10 +8,10 @@ house_cxx_add_module_test(pico_sh2 shtp
 
 # Drives the framing engine over arbitrary transfer streams: reassembly,
 # sequence tracking, and the drop paths that must never truncate a cargo.
-house_cxx_add_fuzzer(pico_sh2_shtp_fuzz
-    PACKAGE pico_sh2
+house_cxx_add_fuzzer(sh2_shtp_fuzz
+    PACKAGE sh2
     SOURCE shtp_fuzz.cpp
-    LIBRARIES pico_sh2::shtp
-    CORPUS corpus/pico_sh2_shtp_fuzz
+    LIBRARIES sh2::shtp
+    CORPUS corpus/sh2_shtp_fuzz
     RUNS 100000
 )

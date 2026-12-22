@@ -1,4 +1,4 @@
-house_cxx_add_module_test(pico_sh2 reports
+house_cxx_add_module_test(sh2 reports
     SOURCES
         sensor_id_test.cpp
         q_point_test.cpp
@@ -10,10 +10,10 @@ house_cxx_add_module_test(pico_sh2 reports
 )
 
 # Walks arbitrary cargoes through the report splitter and decoders.
-house_cxx_add_fuzzer(pico_sh2_report_fuzz
-    PACKAGE pico_sh2
+house_cxx_add_fuzzer(sh2_report_fuzz
+    PACKAGE sh2
     SOURCE report_fuzz.cpp
-    LIBRARIES pico_sh2::reports
-    CORPUS corpus/pico_sh2_report_fuzz
+    LIBRARIES sh2::reports
+    CORPUS corpus/sh2_report_fuzz
     RUNS 100000
 )

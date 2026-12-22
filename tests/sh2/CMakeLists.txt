@@ -1,4 +1,4 @@
-house_cxx_add_module_test(pico_sh2 sh2
+house_cxx_add_module_test(sh2 sh2
     SOURCES
         channel_binding_test.cpp
         control_reports_test.cpp
@@ -12,15 +12,15 @@ house_cxx_add_module_test(pico_sh2 sh2
         session_startup_test.cpp
         tx_path_test.cpp
     LIBRARIES
-        pico_sh2::testing
+        sh2::testing
 )
 
 # Drives a whole session over a fuzz-backed HAL, so the startup sequence and
 # the transaction engines see arbitrary hub behaviour.
-house_cxx_add_fuzzer(pico_sh2_session_fuzz
-    PACKAGE pico_sh2
+house_cxx_add_fuzzer(sh2_session_fuzz
+    PACKAGE sh2
     SOURCE session_fuzz.cpp
-    LIBRARIES pico_sh2::sh2 pico_sh2::testing
-    CORPUS corpus/pico_sh2_session_fuzz
+    LIBRARIES sh2::sh2 sh2::testing
+    CORPUS corpus/sh2_session_fuzz
     RUNS 100000
 )

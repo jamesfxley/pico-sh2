@@ -1,4 +1,4 @@
-# Using pico-sh2
+# Using sh2
 
 This guide explains how to drive a session. The
 [specification](technical-specification.md) defines guarantees; the
@@ -15,11 +15,11 @@ the protocol layer.
 
 <!-- example: transport -->
 ```cpp
-class MyTransport final : public pico_sh2::IHalTransport {
+class MyTransport final : public sh2::IHalTransport {
     bool data_ready() override;                  // an edge is pending, or the line is asserted
     // the bytes read, and when the edge this read answers arrived
-    pico_sh2::Result<pico_sh2::ReceivedTransfer> read_transfer(std::span<std::uint8_t> dst) override;
-    pico_sh2::Result<void> write_transfer(std::span<const std::uint8_t> frame) override;
+    sh2::Result<sh2::ReceivedTransfer> read_transfer(std::span<std::uint8_t> dst) override;
+    sh2::Result<void> write_transfer(std::span<const std::uint8_t> frame) override;
     std::uint64_t now_us() override;             // monotonic
     void set_reset(bool asserted) override;      // drive the hub's reset line
 };
@@ -54,7 +54,7 @@ and three startup announcements by calling `service()`:
 // Timing is part-specific; SH-2 and SHTP define no defaults.
 // Zero timing faults with INVALID_ARGUMENT; read it from fault(), as no
 // sink is called.
-const pico_sh2::SessionTiming timing{
+const sh2::SessionTiming timing{
     .reset_hold_us = 2'000,
     .boot_delay_us = 100'000,
     .advertisement_timeout_us = 200'000,
@@ -64,8 +64,8 @@ const pico_sh2::SessionTiming timing{
     .frs_timeout_us = 500'000,
 };
 
-pico_sh2::Session session(transport, timing);
-session.set_event_sink(pico_sh2::reports::EventSink(&on_event, &ctx));
+sh2::Session session(transport, timing);
+session.set_event_sink(sh2::reports::EventSink(&on_event, &ctx));
 session.begin();
 
 while (true) {
@@ -80,9 +80,9 @@ the device channel before the first advertisement, so seed that number:
 
 <!-- example: channel_map -->
 ```cpp
-pico_sh2::shtp::ChannelMap channels;
-channels.seed(pico_sh2::shtp::ChannelRole::DEVICE, 1);  // your part's layout
-pico_sh2::Session session(transport, timing, channels);
+sh2::shtp::ChannelMap channels;
+channels.seed(sh2::shtp::ChannelRole::DEVICE, 1);  // your part's layout
+sh2::Session session(transport, timing, channels);
 ```
 
 Advertisement overrides seeds. Once it arrives, a wrong seed no longer affects
@@ -99,10 +99,10 @@ timed transitions before those waits.
 
 <!-- example: set_feature -->
 ```cpp
-pico_sh2::FeatureConfig config;
-config.sensor = pico_sh2::reports::SensorId::ROTATION_VECTOR;
+sh2::FeatureConfig config;
+config.sensor = sh2::reports::SensorId::ROTATION_VECTOR;
 config.report_interval_us = 10'000;         // 100 Hz
-config.flags = pico_sh2::feature_flag::WAKE;  // deliver on the wake channel
+config.flags = sh2::feature_flag::WAKE;  // deliver on the wake channel
 if (auto sent = session.set_feature(config); !sent.ok()) {
     // NOT_READY before the handshake, QUEUE_FULL if the outbound queue is full
 }
@@ -128,8 +128,8 @@ The event sink runs during `service()`. Events are decoded and unit-converted;
 
 <!-- example: on_event -->
 ```cpp
-void on_event(void* /*ctx*/, const pico_sh2::reports::SensorEvent& event) {
-    using pico_sh2::reports::RotationSample;
+void on_event(void* /*ctx*/, const sh2::reports::SensorEvent& event) {
+    using sh2::reports::RotationSample;
     if (const auto* rotation = std::get_if<RotationSample>(&event.payload)) {
         use(rotation->unit, rotation->accuracy_rad, event.event_us);
     }
@@ -157,10 +157,10 @@ The library keeps no list of such commands; the caller chooses the call.
 
 <!-- example: transactions -->
 ```cpp
-session.set_command_sink(pico_sh2::Session::CommandSink(&on_command, &ctx));
-if (!session.send_command(pico_sh2::command::SAVE_DCD).ok()) { /* ... */ }
+session.set_command_sink(sh2::Session::CommandSink(&on_command, &ctx));
+if (!session.send_command(sh2::command::SAVE_DCD).ok()) { /* ... */ }
 
-session.set_frs_sink(pico_sh2::Session::FrsSink(&on_frs, &ctx));
+session.set_frs_sink(sh2::Session::FrsSink(&on_frs, &ctx));
 if (!session.frs_read(0x4D4D).ok()) { /* ... */ }  // completes at the FRS sink
 ```
 
@@ -214,7 +214,7 @@ values together, so reporters include added counters without maintaining a list:
 
 <!-- example: counters -->
 ```cpp
-pico_sh2::for_each_counter(session.counters(),
+sh2::for_each_counter(session.counters(),
     [](const char* name, const char* /*description*/, std::uint32_t value) {
         report_counter(name, value);  // however you report status
     });

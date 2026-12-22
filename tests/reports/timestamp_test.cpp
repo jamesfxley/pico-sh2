@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
-#include "pico_sh2/reports/timestamp.hpp"
+#include "sh2/reports/timestamp.hpp"
 
 #include <gtest/gtest.h>
 
 #include <cstdint>
 #include <limits>
 
-namespace pico_sh2::reports {
+namespace sh2::reports {
 namespace {
 
 constexpr std::uint64_t EDGE = 1'000'000;
@@ -74,4 +74,4 @@ TEST(Timestamp, IsConstexpr) {
 }
 
 }  // namespace
-}  // namespace pico_sh2::reports
+}  // namespace sh2::reports

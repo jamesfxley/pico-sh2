@@ -5,9 +5,9 @@
 #include <cstdint>
 #include <span>
 
-#include "pico_sh2/shtp/advertisement.hpp"
-#include "pico_sh2/shtp/channels.hpp"
-#include "pico_sh2/shtp/engine.hpp"
+#include "sh2/shtp/advertisement.hpp"
+#include "sh2/shtp/channels.hpp"
+#include "sh2/shtp/engine.hpp"
 
 // Arbitrary transfers must terminate without out-of-bounds reads or writes
 // (ASan/UBSan) and never deliver cargo beyond buffer capacity.
@@ -18,13 +18,13 @@
 extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data,
                                       std::size_t size) {
     std::array<std::uint8_t, 512> buffer{};
-    pico_sh2::shtp::ShtpEngine engine(buffer);
+    sh2::shtp::ShtpEngine engine(buffer);
 
     // Reading every delivered byte exposes bad spans to the sanitiser;
     // the capacity check traps oversized delivery.
     static std::uint64_t sink_sum = 0;
-    engine.set_cargo_sink(pico_sh2::shtp::ShtpEngine::CargoSink(
-        [](void* ctx, const pico_sh2::shtp::ShtpEngine::Cargo& cargo) {
+    engine.set_cargo_sink(sh2::shtp::ShtpEngine::CargoSink(
+        [](void* ctx, const sh2::shtp::ShtpEngine::Cargo& cargo) {
             if (cargo.payload.size() > 512) {
                 __builtin_trap();
             }
@@ -38,10 +38,10 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data,
 
     const std::span<const std::uint8_t> input(data, size);
     std::size_t offset = 0;
-    while (offset + pico_sh2::shtp::HEADER_SIZE <= input.size()) {
+    while (offset + sh2::shtp::HEADER_SIZE <= input.size()) {
         // Physical size varies independently of the header, exercising
         // mismatches.
-        std::size_t chunk = pico_sh2::shtp::HEADER_SIZE + (input[offset] % 33U);
+        std::size_t chunk = sh2::shtp::HEADER_SIZE + (input[offset] % 33U);
         chunk = std::min(chunk, input.size() - offset);
         (void)engine.ingest(input.subspan(offset, chunk), offset);
         offset += chunk;
@@ -59,13 +59,13 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data,
 
     // Advertisement parsing must stay inside the cargo; emitted names must too.
     static std::uint64_t advertised_sum = 0;
-    const auto lengths = pico_sh2::shtp::ReportLengthSink(
+    const auto lengths = sh2::shtp::ReportLengthSink(
         [](void* ctx, std::uint8_t report_id, std::uint8_t length) {
             *static_cast<std::uint64_t*>(ctx) += report_id + length;
         },
         &advertised_sum);
-    const auto channels = pico_sh2::shtp::ChannelSink(
-        [](void* ctx, const pico_sh2::shtp::AdvertisedChannel& channel) {
+    const auto channels = sh2::shtp::ChannelSink(
+        [](void* ctx, const sh2::shtp::AdvertisedChannel& channel) {
             auto* sum = static_cast<std::uint64_t*>(ctx);
             *sum += channel.guid + channel.number;
             for (const std::uint8_t byte : channel.name) {
@@ -73,6 +73,6 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data,
             }
         },
         &advertised_sum);
-    (void)pico_sh2::shtp::parse_advertisement(input, lengths, channels);
+    (void)sh2::shtp::parse_advertisement(input, lengths, channels);
     return 0;
 }

@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: MIT
 // Session wiring for startup, commands, FRS, input, reset recovery and counters
 // (SR-1, SR-2, SR-3, SR-4, SR-5, OR-1).
-#include "pico_sh2/sh2/session.hpp"
+#include "sh2/sh2/session.hpp"
 
-#include "pico_sh2/pico_sh2.hpp"
-#include "pico_sh2/sh2/profile.hpp"
-#include "pico_sh2/sh2/startup_phase.hpp"
+#include "sh2/sh2.hpp"
+#include "sh2/sh2/profile.hpp"
+#include "sh2/sh2/startup_phase.hpp"
 
 // Bind the public version to CMake, including builds with tests disabled.
 // The umbrella target has no translation unit; private definitions reach this
 // one.
-static_assert(pico_sh2::VERSION_MAJOR == PICO_SH2_CMAKE_VERSION_MAJOR);
-static_assert(pico_sh2::VERSION_MINOR == PICO_SH2_CMAKE_VERSION_MINOR);
-static_assert(pico_sh2::VERSION_PATCH == PICO_SH2_CMAKE_VERSION_PATCH);
+static_assert(sh2::VERSION_MAJOR == SH2_CMAKE_VERSION_MAJOR);
+static_assert(sh2::VERSION_MINOR == SH2_CMAKE_VERSION_MINOR);
+static_assert(sh2::VERSION_PATCH == SH2_CMAKE_VERSION_PATCH);
 
 #include <algorithm>
 #include <array>
@@ -22,22 +22,22 @@ static_assert(pico_sh2::VERSION_PATCH == PICO_SH2_CMAKE_VERSION_PATCH);
 #include <optional>
 #include <span>
 
-#include "pico_sh2/reports/decoders.hpp"
-#include "pico_sh2/reports/report_length_table.hpp"
-#include "pico_sh2/reports/sensor_event.hpp"
-#include "pico_sh2/reports/sensor_id.hpp"
-#include "pico_sh2/sh2/channel_binding.hpp"
-#include "pico_sh2/sh2/command.hpp"
-#include "pico_sh2/sh2/feature.hpp"
-#include "pico_sh2/sh2/flush.hpp"
-#include "pico_sh2/sh2/frs.hpp"
-#include "pico_sh2/sh2/hal_transport.hpp"
-#include "pico_sh2/sh2/session_timing.hpp"
-#include "pico_sh2/shtp/advertisement.hpp"
-#include "pico_sh2/shtp/channels.hpp"
-#include "pico_sh2/util/result.hpp"
+#include "sh2/reports/decoders.hpp"
+#include "sh2/reports/report_length_table.hpp"
+#include "sh2/reports/sensor_event.hpp"
+#include "sh2/reports/sensor_id.hpp"
+#include "sh2/sh2/channel_binding.hpp"
+#include "sh2/sh2/command.hpp"
+#include "sh2/sh2/feature.hpp"
+#include "sh2/sh2/flush.hpp"
+#include "sh2/sh2/frs.hpp"
+#include "sh2/sh2/hal_transport.hpp"
+#include "sh2/sh2/session_timing.hpp"
+#include "sh2/shtp/advertisement.hpp"
+#include "sh2/shtp/channels.hpp"
+#include "sh2/util/result.hpp"
 
-namespace pico_sh2 {
+namespace sh2 {
 
 namespace {
 
@@ -749,4 +749,4 @@ Result<void> Session::frs_write(std::uint16_t frs_type,
                             timing_.frs_timeout_us, tx_);
 }
 
-}  // namespace pico_sh2
+}  // namespace sh2
