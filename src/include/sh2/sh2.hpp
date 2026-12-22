@@ -48,7 +48,7 @@ namespace sh2 {
 /// Major version, bound to project(sh2 VERSION ...).
 inline constexpr int VERSION_MAJOR = 0;
 /// Minor version, bound to project(sh2 VERSION ...).
-inline constexpr int VERSION_MINOR = 2;
+inline constexpr int VERSION_MINOR = 3;
 /// Patch version, bound to project(sh2 VERSION ...).
 inline constexpr int VERSION_PATCH = 0;
 

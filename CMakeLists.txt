@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.26)
 
 include(cmake/house_bootstrap.cmake)
 
-project(sh2 VERSION 0.2.0 LANGUAGES CXX)
+project(sh2 VERSION 0.3.0 LANGUAGES CXX)
 
 # A cross build is freestanding and omits the host-only test double; the
 # library has no SDK or OS dependency. The helpers read CMAKE_CROSSCOMPILING.
