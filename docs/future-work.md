@@ -1,7 +1,7 @@
 # Future work
 
 Deferred work follows
-[EN-03.7](../infra/house/standard/engineering/03-documentation.md).
+[EN-03.7](../infra/standard/engineering/03-documentation.md).
 
 ## FW-1 — Three fixture calibration commands
 
@@ -156,3 +156,34 @@ observation needs a compatibility assessment when behaviour changes.
 
 pico-sh2 owns the unresolved protocol questions. pico-bno085 hosts the bench;
 its partner entry, pico-bno085:FW-2, cites this one.
+
+## FW-6 — Binding check on a target
+
+### What is absent
+
+AR-5 holds when the consumer's and the library's session bindings agree. The
+host tests show the agreement for the built-in profiles and for a consumer's
+profile header. No test compares the two bindings on a target, with the target
+compiler's layout of `Session`, and no test constructs a session there.
+
+### Why it is not built
+
+A device test needs a board, a flashing and capture rig and the Pico SDK, and
+this repository has none of them and no SDK dependency. pico-bno085 has the
+board, the SDK and a device suite (`tests/device/`), and that suite has no case
+for the binding.
+
+### What would have to be true to build it
+
+pico-bno085's device suite includes the case `target-consumer-matches-session-binding`:
+it compares the consumer's and the library's `SessionBinding` field by field,
+including `sizeof(Session)` and its alignment, and constructs a session on the
+target. Its output is machine-readable, so that a missing run fails the gate.
+
+### Version cost
+
+None. The change adds evidence and no API (EN-06.1).
+
+### Affected repositories
+
+pico-sh2 owns AR-5. pico-bno085 hosts the case.

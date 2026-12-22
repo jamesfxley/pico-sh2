@@ -1,0 +1,23 @@
+# Object directories the heap gate reads in each cross tree (AR-1).
+# repo_tools/gate_heap.py reads this file. A path is relative to a tree's
+# build directory. A table with expect = "refused" names a fixture that the
+# gate must refuse; it proves the gate detects an allocation.
+
+trees = ["build-cross-m33", "build-cross-m0plus"]
+
+[[objects]]
+name = "heap (sh2 objects)"
+path = "src/sh2/CMakeFiles/pico_sh2_sh2.dir"
+
+[[objects]]
+name = "heap (shtp objects)"
+path = "src/shtp/CMakeFiles/pico_sh2_shtp.dir"
+
+[[objects]]
+name = "heap (reports objects)"
+path = "src/reports/CMakeFiles/pico_sh2_reports.dir"
+
+[[objects]]
+name = "heap refuses allocating fixture"
+path = "tests/firmware/CMakeFiles/pico_sh2_allocating_fixture.dir"
+expect = "refused"

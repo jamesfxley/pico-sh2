@@ -10,11 +10,12 @@ through `IHalTransport`, which can connect it to a host fake or an I2C/SPI
 driver.
 Porting requires a transport implementation and a build.
 
-The repository uses the pico family's shared tooling and CI. Development and
-validation target the Pico 2 (RP2350) through
+The repository is a standalone House repository. Development and validation
+target the Pico 2 (RP2350) through
 [pico-bno085](https://github.com/jamesfxley/pico-bno085). That driver supplies
-RP2350 I2C/SPI transports, pins, reset and interrupt handling. The repository's
-build helpers assume the Pico workflow.
+RP2350 I2C/SPI transports, pins, reset and interrupt handling. The library
+itself is built for a host and for Cortex-M33 and Cortex-M0+ cross builds with
+`arm-none-eabi-gcc`.
 
 ## Quick start
 
@@ -46,12 +47,14 @@ number.
 
 ## Building & tests
 
-The family's development image contains the tools and Pico SDK used by the
-gates. Open this repository in its dev container to use the image built by
-`.devcontainer/devcontainer.json`. The `infra/` submodule
-([pico-tooling](https://github.com/jamesfxley/pico-tooling)) supplies the gates,
-CMake helpers and pinned guides. Clone with `git clone --recurse-submodules`,
-or run `git submodule update --init --recursive` after cloning.
+The development container holds every native tool that the gates need,
+including `arm-none-eabi-gcc`. `.devcontainer/devcontainer.json` builds it from
+`.devcontainer/Dockerfile`, so open the repository in its dev container to use
+it, and run `python3 dev.py toolchain install --profile tests` once to prepare
+the Python tools. The `infra/` git submodule
+([House](https://github.com/jamesfxley/house)) carries the gates, the CMake
+helpers and the pinned guides. Clone with `git clone --recurse-submodules`, or
+run `git submodule update --init --recursive` after a plain clone.
 
 ```sh
 python3 dev.py check          # every gate; a change is done when this is green
@@ -60,14 +63,21 @@ python3 dev.py format --check # clang-format at the pinned major version
 python3 dev.py lint           # clang-tidy over the compile database
 ```
 
-`python3 dev.py build --tree firmware` builds firmware when `PICO_SDK_PATH` is
-set. `tests/device/` checks the consumer's session binding and constructs a
-session. Its output follows the [device-test
-convention](infra/guides/device.md#device-tests).
+`tests/firmware/` compiles and links a probe for Cortex-M33 and Cortex-M0+
+without an SDK. The `footprint` gate holds each linked probe to 8 KiB of static
+RAM and 48 KiB of flash, and the `heap` gate holds the library's cross-compiled
+objects free of allocation symbols. No test runs on a target, so none compares
+the session bindings there ([FW-6](docs/future-work.md)). Cross-compiling the
+library, with `arm-none-eabi-gcc` on `PATH`:
+
+```sh
+python3 dev.py build --tree cross-m33
+python3 dev.py build --tree cross-m0plus
+```
 
 Sizing, sanitiser and fuzz configurations are listed in the
 [orientation guide](docs/orientation.md#commands). Consumers can fetch the
-source with `FetchContent` or declare their pin with the family CMake helpers.
+source with `FetchContent`.
 The public aggregate target is `pico_sh2::core`; supported module targets are
 listed in the orientation guide. The library has no firmware or networking
 configuration of its own.
@@ -102,10 +112,10 @@ increment drop counters; the library allocates nothing after startup.
 ## Releases
 
 Versioning follows
-[EN-06.1](infra/house/standard/engineering/06-release-and-versioning.md).
+[EN-06.1](infra/standard/engineering/06-release-and-versioning.md).
 Each [release](https://github.com/jamesfxley/pico-sh2/releases) records changes
 and migration instructions under
-[EN-06.3](infra/house/standard/engineering/06-release-and-versioning.md).
+[EN-06.3](infra/standard/engineering/06-release-and-versioning.md).
 
 ## AI-assisted development
 
@@ -118,12 +128,19 @@ The terms and warranty disclaimer in [LICENSE](LICENSE) apply unchanged.
 
 ## Development configuration
 
-`house.toml` selects `infra/family.toml` for family gates, build trees, CI
-preparation and synced files. Product dependency pins live in `CMakeLists.txt`.
-`AGENTS.md` routes agent instructions. House renders the tool configuration,
-workflow and dev container; `python3 -m infra.pico_tooling sync` writes the
-bootstrap. Test-specific analyser overlays are registered in
-[docs/deviations.md](docs/deviations.md). Infrastructure freshness and
-unavailable
-release-tag evidence follow the
-[family build guide](infra/docs/build.md).
+`house.toml` selects the pinned House platform in `infra/`, the package modes,
+the two cross trees, the footprint and heap gates, the CI jobs and the list of
+synced files. Product dependency pins live in `CMakeLists.txt`. `AGENTS.md`
+routes agent instructions.
+
+`python3 dev.py sync` writes the root tool files, the CI workflow,
+`.devcontainer/devcontainer.json` and `cmake/house_bootstrap.cmake`, which
+selects one House context for CMake builds: a parent build's, else `infra/`,
+else one fetch of the pinned release. `.devcontainer/seccomp.json` is Docker
+Engine 29.8.2's default seccomp profile plus one rule that allows
+`personality(ADDR_NO_RANDOMIZE)`. ThreadSanitizer re-executes itself with that
+flag, and Docker's default profile refuses it, so the development container
+runs with this profile. It is not generated; taking a newer engine's default
+means adding the same rule to it. This repository owns `repo_tools/`, which
+holds its House extensions. Test-specific analyser overlays are registered in
+[docs/deviations.md](docs/deviations.md).

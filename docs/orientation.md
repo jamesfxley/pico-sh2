@@ -3,7 +3,7 @@
 This guide maps the modules, build configurations and local invariants for
 maintainers. [The README](../README.md) introduces the library;
 [docs/README.md](README.md) routes the detailed documents.
-Engineering rule IDs resolve in the pinned `infra/house/standard/`.
+Engineering rule IDs resolve in the pinned `infra/standard/`.
 
 ## Commands
 
@@ -22,8 +22,21 @@ python3 dev.py lint                  # clang-tidy and Ruff; findings fail
 python3 dev.py gate <name>           # one gate, e.g. deviations (--ratchet), consumer
 ```
 
-`python3 dev.py check --list` lists applicable gates and groups. `pico.toml`
-owns footprint budgets; `CMakeLists.txt` pins emb-util.
+`python3 dev.py check --list` lists applicable gates and groups. The footprint
+budgets are declared only in `repo_tools/footprint.toml`, and the object
+directories the heap gate reads in `repo_tools/heap.toml`; `CMakeLists.txt` pins
+emb-util. `python3 dev.py toolchain install --profile tests` prepares the Python
+tools once, and `python3 dev.py toolchain run pytest -W error` runs the tests of
+`repo_tools/`.
+
+The two cross trees, `cross-m33` and `cross-m0plus`, build the library with
+`arm-none-eabi-gcc` for Cortex-M33 and Cortex-M0+ and need no SDK. They are
+declared in `house.toml` and enabled where `arm-none-eabi-g++` is on `PATH`.
+Without it the cross builds are skipped, and the compile-database, footprint and
+heap gates fail or cannot run because the probe sources and images are missing;
+the CI runner and the development container install the compiler.
+`repo_tools/profiles.py` gives each cross tree its core flags, a Release build
+and the compiler's system include directories for clang-tidy.
 
 - `HOUSE_MATRIX_PROFILE=large` selects the larger profile across build trees,
   as in CI. `-DPICO_SH2_PROFILE=large` selects it for a CMake build.
@@ -41,8 +54,10 @@ owns footprint budgets; `CMakeLists.txt` pins emb-util.
   inputs from `tests/<module>/corpus/<name>/`. Longer runs are exploratory.
 - Tests mirror `src/` under `tests/<module>/`, keeping installable code separate
   from tests (CXX-13.2). The analyser overlays are described below.
-- Firmware cross-compiles and links the probe in `tests/firmware/` for footprint
-  checks. The protocol library links no SDK or networking code.
+- Each cross tree compiles and links the probe in `tests/firmware/`; the
+  `footprint` gate measures it, and the `heap` gate reads the library's objects
+  and the allocating fixture's. The protocol library links no SDK or networking
+  code.
 
 ## Layout
 
@@ -67,14 +82,12 @@ not a supported consumer API.
 ### House policy
 
 Shared rules start at the pinned
-[engineering guide](../infra/house/guides/engineering-standard/SKILL.md).
+[engineering guide](../infra/guides/engineering-standard/SKILL.md).
 
 ### Repo specifics
 
-- Host builds apply `-Werror` to targets. Firmware images include SDK sources,
-  so `VENDOR_SOURCES` applies it per owned source. Strict targets select only
-  C++. `project()` declares `C CXX ASM` for sources brought in by
-  `pico_family_init_sdk`.
+- Every compiled source is owned, so `pico_sh2_strict` applies `-Werror` to
+  all of them, in the host and the cross trees. Strict targets select only C++.
 - `house_cxx_enable_sanitizers` must precede `house_cxx_enable_gtest`.
   Directory compile options reach only targets created later; reversing the
   calls leaves GoogleTest uninstrumented. House fails that configuration.

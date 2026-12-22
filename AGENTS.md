@@ -1,15 +1,29 @@
 # pico-sh2
 
-This repository is a platform-independent C++20 implementation of the SH-2 sensor protocol and its SHTP transport, in the pico family. Its
+This repository is a platform-independent C++20 implementation of the SH-2 sensor protocol and its SHTP transport. Its
 `house.toml` selects the pinned platform and package modes. Read README.md,
 CONTRIBUTING.md and docs/README.md before work.
 
-Done means `python3 dev.py check` passes against the final state and the final
-diff is reviewed. Use `py -3 dev.py check` on Windows where installed.
+Done means `python3 dev.py check` and
+`python3 dev.py toolchain run pytest -W error` pass against the final state and
+the final diff is reviewed. Run `python3 dev.py toolchain install --profile tests`
+once before the tests. Use `py -3 dev.py check` on Windows where installed.
 `python3 dev.py check --list` names applicable gates; `--all` adds online checks.
 Warnings fail. Report unavailable checks as missing evidence, never as passes.
 
-Before work, read `infra/agents/AGENTS.md`; it routes to the family's and the platform's guides.
+| Work | Read from the repository root |
+|---|---|
+| Shared working agreements | `infra/agents/AGENTS.md` |
+| Engineering rules, any language | `infra/guides/engineering-standard/SKILL.md` |
+| C/C++ | `infra/guides/cxx-standard/SKILL.md` |
+| C++ tests | `infra/guides/cxx-testing/SKILL.md` |
+| CMake, toolchains and installed packages | `infra/guides/cxx-build-and-toolchain/SKILL.md` |
+| New repositories | `infra/guides/new-repo/SKILL.md` |
+| Every ready diff | `infra/guides/review/SKILL.md` |
+| Local invariants | `docs/orientation.md` |
+| Requirements and pass criteria | `docs/technical-specification.md` |
+| Implementation structure | `docs/architecture.md` |
+| Document routing | `docs/README.md` |
 
 Keep this repository's purpose, done command and routing pointers in its
 AGENTS.md. Keep family-wide facts in family documentation. Machine notes live in
@@ -19,7 +33,7 @@ that is. Extend the platform only through its declared configuration and
 before checks. Use pinned guide links, not installed copies. Document public
 installed module targets separately from internal exports. Commit subjects and
 trailers follow EN-07.2 and EN-07.4 in
-`infra/house/standard/engineering/07-version-control.md`. The working agreements'
+`infra/standard/engineering/07-version-control.md`. The working agreements'
 approval boundaries apply.
 
 never create `CLAUDE.md` or `CLAUDE.local.md`
