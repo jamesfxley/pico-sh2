@@ -7,7 +7,7 @@
 
 #include "sh2/sh2.hpp"
 
-static_assert(sh2::VERSION_MAJOR == 0 && sh2::VERSION_MINOR == 2);
+static_assert(sh2::VERSION_MAJOR == 0 && sh2::VERSION_MINOR == 3);
 
 namespace {
 
